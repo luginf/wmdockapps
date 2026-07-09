@@ -1,0 +1,35 @@
+- [ ] Create base library and app
+  - [ ] Configure / make
+  - [ ] Initialization
+  - [ ] Sample app
+- [ ] Drawing
+  - [ ] Basic drawing / colors
+  - [ ] Images
+  - [ ] Fonts / text
+- [ ] Theme management
+- [ ] Events
+- [ ] Controls
+- [ ] Argument parsing
+- [ ] Readme
+- [ ] Applications
+  - [ ] Essential
+    - [ ] Clock
+    - [ ] Battery
+    - [ ] Network usage
+    - [ ] Wifi
+    - [ ] Bluetooth
+    - [ ] Pomodoro
+    - [ ] Mounts and disk space
+    - [ ] Weather
+    - [ ] CPU/memory usage
+    - [ ] Volume
+  - [ ] Interfaces
+    - [ ] Youtube music
+    - [ ] Youtube dock
+    - [ ] NordVPN
+    - [ ] GMail
+  - [ ] Cool
+    - [ ] Mini-chess
+    - [ ] Mini solitaire (?)
+    - [ ] Matrix
+    - [ ] Space station tracker
