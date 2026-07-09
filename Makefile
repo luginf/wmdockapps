@@ -4,8 +4,8 @@ DESTDIR =
 PREFIX = /usr/local
 
 CC = cc
-OBJS = wmpulsemixer.o pulse.o
-TARGET = wmpulsemixer
+OBJS = wmdsample.o pulse.o
+TARGET = wmdsample
 
 XPMS = XPM/chars.xpm \
        XPM/digits.xpm \
@@ -14,11 +14,13 @@ XPMS = XPM/chars.xpm \
        XPM/tile.xpm \
        XPM/wmpulsemixer.xpm
 
+all: $(TARGET)
+
 $(TARGET): $(OBJS)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
 pulse.o: pulse.c pulse.h
-wmpulsemixer.o: wmpulsemixer.c $(XPMS)
+wmdsample.o: wmdsample.c $(XPMS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c -o $@ $<

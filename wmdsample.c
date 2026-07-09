@@ -1,13 +1,3 @@
-// wmpulsemixer - A simple PulseAudio mixer for WindowMaker
-// Copyright (C) 2026  Fabien Pollet <mail@frmpollet.me> (wmpulsemixer)
-// Copyright (C) 2003  Damian Kramer <psiren@hibernaculum.net> (wmsmixer)
-// Copyright (C) 1998  Sam Hawker <shawkie@geocities.com> (wmmixer)
-// This software comes with ABSOLUTELY NO WARRANTY
-// This software is free software, and you are welcome to redistribute it
-// under certain conditions
-// See the COPYING file for a more complete notice.
-
-
 // Defines, includes and global variables
 // --------------------------------------
 
@@ -29,9 +19,6 @@
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
 
-// Includes - PulseAudio
-#include "pulse.h"
-
 // Defines
 #define BOOST       1
 #define WINDOWMAKER false
@@ -39,8 +26,8 @@
 #define AFTERSTEP   false
 #define NORMSIZE    64
 #define ASTEPSIZE   56
-#define NAME        "wmpulsemixer"
-#define CLASS       "WmPulseMixer"
+#define NAME        "wmdsample"
+#define CLASS       "wmdsample"
 #define BACKCOLOR   "#202020"
 #define LEDCOLOR    "#00c9c1"
 
@@ -187,9 +174,6 @@ int main(int argc, char **argv)
   XCopyArea(d_display, pm_main, pm_disp, gc_gc, 0, 0, 64, 64, 0, 0);
   XSetClipMask(d_display, gc_gc, None);
 
-  // Connect to PulseAudio
-  pulseInit(NAME, boost);
-
   XEvent xev;
   XSelectInput(d_display, w_activewin, ExposureMask | ButtonPressMask | ButtonReleaseMask | ButtonMotionMask);
   XMapWindow(d_display, w_main);
@@ -198,13 +182,8 @@ int main(int argc, char **argv)
   bool done=false;
   while(!done){
     // PulseAudio events
-    struct pulseState_t state = pulseIterate();
-    if(!state.running) {
-      done = true;
-      break;
-    }
-    int newvol = curchannel == 0 ? (state.sink.muted ? 0 : state.sink.volume) : (state.source.muted ? 0 : state.source.volume);
-    int newmuted = curchannel == 0 ? state.sink.muted : state.source.muted;
+    int newvol = 50; // curchannel == 0 ? (state.sink.muted ? 0 : state.sink.volume) : (state.source.muted ? 0 : state.source.volume);
+    int newmuted = 50;  // curchannel == 0 ? state.sink.muted : state.source.muted;
     if(newvol != curvol || newmuted != curmuted) {
       curvol = newvol;
       curmuted = newmuted;
@@ -263,10 +242,12 @@ int main(int argc, char **argv)
 #ifdef DEBUG
       printf("Poll...\n");
 #endif
+        /*
       struct pollfd x11fd = { ConnectionNumber(d_display), POLLIN, 0 };
       if(pulseWait(eventLoopPoll, &x11fd) < 0) {
         break;
       }
+         */
 #ifdef DEBUG
       printf("Waking up!\n");
 #endif
@@ -281,8 +262,6 @@ int main(int argc, char **argv)
   XFreePixmap(d_display, pm_digits);
   XFreePixmap(d_display, pm_chars);
   freeXWin();
-
-  pulseCleanup();
 
   if(pollFDs != NULL) {
     free(pollFDs);
@@ -473,7 +452,6 @@ void pressEvent(XButtonEvent *xev)
     if(xev->button == Button4) inc = 4;
     else inc = -4;
 
-    pulseSetVolume(curchannel, curvol + inc > 100 ? 100 : curvol + inc); // we could set higher values but we limit to what we can display
   } else if(x>=5 && y>=47 && x<=17 && y<=57){
     curchannel--;
     if(curchannel<0)
@@ -491,10 +469,8 @@ void pressEvent(XButtonEvent *xev)
   } else if(!curmuted && (x>=37 && x<=56 && y>=8 && y<=56)){
     int v=((60-y)*100)/(2*25);
     dragging=true;
-    pulseSetVolume(curchannel, v);
   } else if(x>=5 && y>=21 && x<=30 && y<=42) {
     repaint(true);
-    pulseToggleMute(curchannel);
     return;
   }
 
@@ -516,7 +492,6 @@ void motionEvent(XMotionEvent *xev)
     int v=((60-y)*100)/(2*25);
     if(v<0)
       v=0;
-    pulseSetVolume(curchannel, v);
   }
 }
 
@@ -599,7 +574,6 @@ void drawBtns(int btns)
 void drawBtn(int x, int y, int w, int h, bool down)
 {
   if(!down)
-    XCopyArea(d_display, pm_main, pm_disp, gc_gc, x, y, w, h, x, y);
   else {
     XCopyArea(d_display, pm_main, pm_disp, gc_gc, x, y, 1, h-1, x+w-1, y+1);
     XCopyArea(d_display, pm_main, pm_disp, gc_gc, x+w-1, y+1, 1, h-1, x, y);
