@@ -574,6 +574,7 @@ void drawBtns(int btns)
 void drawBtn(int x, int y, int w, int h, bool down)
 {
   if(!down)
+    XCopyArea(d_display, pm_main, pm_disp, gc_gc, x, y, w, h, x, y);
   else {
     XCopyArea(d_display, pm_main, pm_disp, gc_gc, x, y, 1, h-1, x+w-1, y+1);
     XCopyArea(d_display, pm_main, pm_disp, gc_gc, x+w-1, y+1, 1, h-1, x, y);

@@ -1,10 +1,10 @@
 CFLAGS  += -D_DEFAULT_SOURCE $(shell pkg-config --cflags $(PKG_DEPS)) #-DDEBUG
-LDFLAGS += -lpulse -lX11 -lXpm -lXext -lm
+LDFLAGS += -lX11 -lXpm -lXext -lm
 DESTDIR =
 PREFIX = /usr/local
 
 CC = cc
-OBJS = wmdsample.o pulse.o
+OBJS = wmdsample.o
 TARGET = wmdsample
 
 XPMS = XPM/chars.xpm \
@@ -19,7 +19,6 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-pulse.o: pulse.c pulse.h
 wmdsample.o: wmdsample.c $(XPMS)
 
 %.o: %.c
