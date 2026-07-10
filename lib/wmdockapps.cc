@@ -15,14 +15,13 @@ using namespace std::string_literals;
 #include <X11/extensions/shape.h>
 
 //
-// PRIVATE
+// WMDockApp
 //
 
 struct WMDockApp::priv {
     Display* dpy;
     Window root, app_win, icon_win;
     GC gc;
-    Pixmap bg_image, bg_image_mask;
 
     void init_x(int argc, char* argv[], WMDockOpts& opt) {
         // detect things
@@ -88,12 +87,8 @@ struct WMDockApp::priv {
     }
 };
 
-//
-// PUBLIC
-//
-
 WMDockApp::WMDockApp(int argc, char* argv[], WMDockOpts opts_)
-    : opts(std::move(opts_)), p(std::make_unique<priv>())
+    : WMDockComponent(*this), opts(std::move(opts_)), p(std::make_unique<priv>())
 {
     p->init_x(argc, argv, opts);
 }
@@ -105,6 +100,8 @@ WMDockApp::~WMDockApp()
 
 void WMDockApp::run()
 {
+    init();
+
     XEvent e;
 
     for (;;) {
@@ -121,15 +118,28 @@ void WMDockApp::run()
     }
 }
 
-WMDockApp& WMDockApp::set_xpm_background(char* xpm[])
+//
+// WMDockComponent
+//
+
+struct WMDockComponent::priv {
+    Pixmap bg_image, bg_image_mask;
+};
+
+WMDockComponent::WMDockComponent(WMDockApp& app)
+    : p(std::make_unique<WMDockComponent::priv>()), app_(app)
 {
-    XpmAttributes attr;
-    attr.valuemask = 0;
-    if (XpmCreatePixmapFromData(p->dpy, p->root, xpm, &p->bg_image, &p->bg_image_mask, &attr) != XpmSuccess)
-        throw std::runtime_error("Could not load XPM pixmap.");
+}
 
-    XSetWindowBackgroundPixmap(p->dpy, p->icon_win, p->bg_image);
-    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->bg_image_mask, ShapeSet);
+void WMDockComponent::init()
+{
+    if (xpm_background()) {
+        XpmAttributes attr;
+        attr.valuemask = 0;
+        if (XpmCreatePixmapFromData(app_.p->dpy, app_.p->root, xpm_background(), &p->bg_image, &p->bg_image_mask, &attr) != XpmSuccess)
+            throw std::runtime_error("Could not load XPM pixmap.");
 
-    return *this;
+        XSetWindowBackgroundPixmap(app_.p->dpy, app_.p->icon_win, p->bg_image);
+        XShapeCombineMask(app_.p->dpy, app_.p->icon_win, ShapeBounding, 0, 0, p->bg_image_mask, ShapeSet);
+    }
 }

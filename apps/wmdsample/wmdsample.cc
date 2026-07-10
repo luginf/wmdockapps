@@ -10,6 +10,8 @@
 
 class WDMSample : public WMDockApp {
     using WMDockApp::WMDockApp;
+
+    char** xpm_background() const override { return bg_xpm; }
 };
 
 int main(int argc, char* argv[])
@@ -20,9 +22,7 @@ int main(int argc, char* argv[])
     };
 
     try {
-        WDMSample(argc, argv, opts)
-            .set_xpm_background(bg_xpm)
-            .run();
+        WDMSample(argc, argv, opts).run();
     } catch (std::exception& e) {
         fprintf(stderr, "error: %s\n", e.what());
         return EXIT_FAILURE;

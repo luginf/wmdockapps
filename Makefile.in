@@ -2,6 +2,10 @@ CPPFLAGS=-O2 -D_GNU_SOURCE @mk/WARNINGS -fPIC -Ilib $(shell pkg-config --cflags 
 CXXFLAGS=-std=c++23
 LDFLAGS=$(shell pkg-config --libs x11 xext xpm)
 
+ifdef DEBUG
+  CPPFLAGS += -O0 -ggdb3
+endif
+
 all: libwmdockapps.a wmdsample
 
 libwmdockapps.a: lib/wmdockapps.o
