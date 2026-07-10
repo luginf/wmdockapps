@@ -1,0 +1,13 @@
+#!/bin/sh
+
+die() {
+  echo "ERROR: $*" >&2
+  exit 1
+}
+
+echo "Checking for installed libraries using pkg-config..."
+
+pkg-config x11 xext xpm || die "X11 libraries are missing. Cannot continue"
+
+cp Makefile.in Makefile
+echo "Done. Run 'make' to compile."

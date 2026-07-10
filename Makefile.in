@@ -1,0 +1,14 @@
+CPPFLAGS=-O2 -D_GNU_SOURCE @mk/WARNINGS -fPIC -Ilib $(shell pkg-config --cflags x11)
+CXXFLAGS=-std=c++23
+LDFLAGS=$(shell pkg-config --libs x11 xext xpm)
+
+all: libwmdockapps.a wmdsample
+
+libwmdockapps.a: lib/wmdockapps.o
+	ar rcs $@ $^
+
+wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
+	$(CXX) -o $@ $^ ${LDFLAGS}
+
+clean:
+	rm -f libwmdockapps.a wmdsample *.o **/*.o
