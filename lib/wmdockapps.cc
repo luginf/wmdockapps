@@ -15,19 +15,24 @@ using namespace std::string_literals;
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
 
+namespace wmd {
+
 static Display* dpy;
 static Window   root, app_win, icon_win;
 static GC       gc;
-static Pixmap   bg_image = 0,
-                bg_image_mask = 0,
-                buffer = 0;
+static Pixmap   buffer = 0;
 
 static char     instance_name[256];
 static char     class_name[256];
 
 constexpr unsigned long SIZE = 64;
 
-void wmd::init(int argc, char** argv, const char* instance_name_, const char* class_name_)
+struct Image::priv {
+    Pixmap image      = None;
+    Pixmap image_mask = None;
+};
+
+void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
 {
     strncpy(instance_name, instance_name_, sizeof(instance_name));
     strncpy(class_name, class_name_, sizeof(class_name));
@@ -97,28 +102,22 @@ void wmd::init(int argc, char** argv, const char* instance_name_, const char* cl
     buffer = XCreatePixmap(dpy, root, SIZE, SIZE, DefaultDepth(dpy, DefaultScreen(dpy)));
 }
 
-void wmd::finalize()
+void finalize()
 {
     XCloseDisplay(dpy);
 }
 
-void wmd::set_background(char** xpm)
+void clip(Image const& image)
 {
-    XpmAttributes attr;
-    attr.valuemask = 0;
-    if (XpmCreatePixmapFromData(dpy, root, xpm, &bg_image, &bg_image_mask, &attr) != XpmSuccess)
-        throw std::runtime_error("Could not load XPM pixmap.");
-
-    // XSetWindowBackgroundPixmap(dpy, icon_win, bg_image);
-    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, bg_image_mask, ShapeSet);
+    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, image.p->image_mask, ShapeSet);
 }
 
-bool wmd::running()
+bool running()
 {
     return true;
 }
 
-void wmd::wait_events(size_t max_wait_ms)
+void wait_events(size_t max_wait_ms)
 {
     XEvent e;
     bool has_events = XPending(dpy);
@@ -136,13 +135,41 @@ void wmd::wait_events(size_t max_wait_ms)
     }
 }
 
-void wmd::new_frame()
+void new_frame()
 {
-    XCopyArea(dpy, bg_image, buffer, gc, 0, 0, SIZE, SIZE, 0, 0);
 }
 
-void wmd::render()
+void render()
 {
     XCopyArea(dpy, buffer, icon_win, gc, 0, 0, SIZE, SIZE, 0, 0);
     XFlush(dpy);
+}
+
+void draw(Image const& image, int pos_x, int pos_y)
+{
+    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, SIZE, SIZE, 0, 0);
+}
+
+
+//
+// IMAGE
+//
+
+Image::Image(char** xpm)
+    : p(std::make_unique<Image::priv>())
+{
+    XpmAttributes attr;
+    if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, &p->image_mask, &attr) != XpmSuccess)
+        throw std::runtime_error("Could not load XPM pixmap.");
+
+    // XSetWindowBackgroundPixmap(dpy, icon_win, bg_image);
+
+}
+
+Image::~Image()
+{
+    XFreePixmap(dpy, p->image);
+    XFreePixmap(dpy, p->image_mask);
+}
+
 }
