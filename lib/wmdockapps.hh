@@ -13,14 +13,14 @@ struct Image {
 private:
     struct priv; std::unique_ptr<priv> p;
 
-    friend void clip(Image const& image);
+    friend void clip_mask(Image const& image);
     friend void draw(Image const& image, int pos_x, int pos_y);
 };
 
 void init(int argc, char* argv[], const char* instance_name, const char* class_name);
 void finalize();
 
-void clip(Image const& image);
+void clip_mask(Image const& image);
 
 bool running();
 void wait_events(size_t max_wait_ms=50);

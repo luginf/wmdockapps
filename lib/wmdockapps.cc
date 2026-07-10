@@ -107,7 +107,7 @@ void finalize()
     XCloseDisplay(dpy);
 }
 
-void clip(Image const& image)
+void clip_mask(Image const& image)
 {
     XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, image.p->image_mask, ShapeSet);
 }

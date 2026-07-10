@@ -13,7 +13,7 @@ int main(int argc, char* argv[])
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
     wmd::Image bg(bg_xpm);
-    wmd::clip(bg);
+    wmd::clip_mask(bg);
 
     while (wmd::running()) {
         wmd::wait_events();
