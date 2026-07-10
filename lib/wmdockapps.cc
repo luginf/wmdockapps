@@ -22,6 +22,7 @@ struct WMDockApp::priv {
     Display* dpy;
     Window root, app_win, icon_win;
     GC gc;
+    Pixmap bg_image, bg_image_mask;
 
     void init_x(int argc, char* argv[], WMDockOpts& opt) {
         // detect things
@@ -50,9 +51,15 @@ struct WMDockApp::priv {
 
         // set size hints
         XSizeHints size_hints;
-        size_hints.flags = USPosition;
         size_hints.x = 0;
         size_hints.y = 0;
+        size_hints.min_width = (int) opt.size;
+        size_hints.min_height = (int) opt.size;
+        size_hints.max_width = (int) opt.size;
+        size_hints.max_height = (int) opt.size;
+        size_hints.base_width = (int) opt.size;
+        size_hints.base_height = (int) opt.size;
+        size_hints.flags = USPosition | PMinSize | PMaxSize | PBaseSize;
         XSetWMNormalHints(dpy, app_win, &size_hints);
 
         // set wmhints
@@ -112,4 +119,17 @@ void WMDockApp::run()
         XFlush(p->dpy);
         std::this_thread::sleep_for(std::chrono::milliseconds(opts.ms_between_frames));
     }
+}
+
+WMDockApp& WMDockApp::set_xpm_background(char* xpm[])
+{
+    XpmAttributes attr;
+    attr.valuemask = 0;
+    if (XpmCreatePixmapFromData(p->dpy, p->root, xpm, &p->bg_image, &p->bg_image_mask, &attr) != XpmSuccess)
+        throw std::runtime_error("Could not load XPM pixmap.");
+
+    XSetWindowBackgroundPixmap(p->dpy, p->icon_win, p->bg_image);
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->bg_image_mask, ShapeSet);
+
+    return *this;
 }

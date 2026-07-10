@@ -16,6 +16,8 @@ public:
     WMDockApp(int argc, char* argv[], WMDockOpts opts={});
     ~WMDockApp();
 
+    WMDockApp& set_xpm_background(char* xpm[]);
+
     void run();
 
 protected:
