@@ -8,23 +8,36 @@
 #include "bg.xpm"
 #pragma GCC diagnostic pop
 
-class WDMSample : public WMDockApp {
-    using WMDockApp::WMDockApp;
-
-    char** xpm_background() const override { return bg_xpm; }
-};
-
 int main(int argc, char* argv[])
 {
+    wmd::init(argc, argv, "wmdsample", "WMDSample");
+    wmd::set_background(bg_xpm);
+
+    while (wmd::running()) {
+        wmd::wait_events();
+
+        wmd::new_frame();
+
+        // TODO...
+
+        wmd::render();
+    }
+
+    wmd::finalize();
+
+    /*
     WMDockOpts opts = {
         .instance_name = "wmdsample",
         .class_name = "WMDSample"
     };
 
     try {
-        WDMSample(argc, argv, opts).run();
+        WMDockApp app(argc, argv, opts);
+        app.add<WMDockImage>(bg_xpm);
+        app.run();
     } catch (std::exception& e) {
         fprintf(stderr, "error: %s\n", e.what());
         return EXIT_FAILURE;
     }
+     */
 }

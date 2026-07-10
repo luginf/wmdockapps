@@ -1,5 +1,6 @@
 #include "wmdockapps.hh"
 
+#include <cstring>
 #include <string>
 #include <stdexcept>
 #include <thread>
@@ -14,132 +15,134 @@ using namespace std::string_literals;
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
 
-//
-// WMDockApp
-//
+static Display* dpy;
+static Window   root, app_win, icon_win;
+static GC       gc;
+static Pixmap   bg_image = 0,
+                bg_image_mask = 0,
+                buffer = 0;
 
-struct WMDockApp::priv {
-    Display* dpy;
-    Window root, app_win, icon_win;
-    GC gc;
+static char     instance_name[256];
+static char     class_name[256];
 
-    void init_x(int argc, char* argv[], WMDockOpts& opt) {
-        // detect things
-        if ((dpy = XOpenDisplay(nullptr)) == nullptr)
-            throw std::runtime_error("Unable to open display "s + XDisplayName(opt.display));
-        root = RootWindow(dpy, DefaultScreen(dpy));
+constexpr unsigned long SIZE = 64;
 
-        // create windows
-        app_win = XCreateSimpleWindow(dpy, root, 1, 1, opt.size, opt.size, 0, 0, 0);
-        icon_win = XCreateSimpleWindow(dpy, app_win, 0, 0, opt.size, opt.size, 0, 0, 0);
-
-        // class hint
-        XClassHint class_hint;
-        class_hint.res_name =  opt.instance_name.data();
-        class_hint.res_class = opt.class_name.data();
-        XSetClassHint(dpy, app_win, &class_hint);
-
-        // delete atom
-        Atom delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
-        XSetWMProtocols(dpy, app_win, &delete_window, 1);
-        XSetWMProtocols(dpy, icon_win, &delete_window, 1);
-
-        // Set windowname
-        XStoreName(dpy, app_win, opt.instance_name.c_str());
-        XSetIconName(dpy, app_win, opt.instance_name.c_str());
-
-        // set size hints
-        XSizeHints size_hints;
-        size_hints.x = 0;
-        size_hints.y = 0;
-        size_hints.min_width = (int) opt.size;
-        size_hints.min_height = (int) opt.size;
-        size_hints.max_width = (int) opt.size;
-        size_hints.max_height = (int) opt.size;
-        size_hints.base_width = (int) opt.size;
-        size_hints.base_height = (int) opt.size;
-        size_hints.flags = USPosition | PMinSize | PMaxSize | PBaseSize;
-        XSetWMNormalHints(dpy, app_win, &size_hints);
-
-        // set wmhints
-        XWMHints wm_hints;
-        wm_hints.initial_state = WithdrawnState;
-        wm_hints.icon_window = icon_win;
-        wm_hints.icon_x = 0;
-        wm_hints.icon_y = 0;
-        wm_hints.window_group = app_win;
-        wm_hints.flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint;
-        XSetWMHints(dpy, app_win, &wm_hints);
-
-        // Set command
-        XSetCommand(dpy, app_win, argv, argc);
-
-        // map windows
-        XMapWindow(dpy, icon_win);
-        XMapWindow(dpy, app_win);
-        XSync(dpy, False);
-
-        // create GC
-        unsigned long gcm = GCGraphicsExposures;
-        XGCValues gcv;
-        gcv.graphics_exposures = false;
-        gc = XCreateGC(dpy, root, gcm, &gcv);
-    }
-};
-
-WMDockApp::WMDockApp(int argc, char* argv[], WMDockOpts opts_)
-    : WMDockComponent(*this), opts(std::move(opts_)), p(std::make_unique<priv>())
+void wmd::init(int argc, char** argv, const char* instance_name_, const char* class_name_)
 {
-    p->init_x(argc, argv, opts);
+    strncpy(instance_name, instance_name_, sizeof(instance_name));
+    strncpy(class_name, class_name_, sizeof(class_name));
+
+    // detect things
+    if ((dpy = XOpenDisplay(nullptr)) == nullptr)
+        throw std::runtime_error("Unable to open display "s + XDisplayName(nullptr));
+    root = RootWindow(dpy, DefaultScreen(dpy));
+
+    // create windows
+    app_win = XCreateSimpleWindow(dpy, root, 1, 1, SIZE, SIZE, 0, 0, 0);
+    icon_win = XCreateSimpleWindow(dpy, app_win, 0, 0, SIZE, SIZE, 0, 0, 0);
+
+    // class hint
+    XClassHint class_hint;
+    class_hint.res_name =  instance_name;
+    class_hint.res_class = class_name;
+    XSetClassHint(dpy, app_win, &class_hint);
+
+    // delete atom
+    Atom delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
+    XSetWMProtocols(dpy, app_win, &delete_window, 1);
+    XSetWMProtocols(dpy, icon_win, &delete_window, 1);
+
+    // Set windowname
+    XStoreName(dpy, app_win, instance_name);
+    XSetIconName(dpy, app_win, class_name);
+
+    // set size hints
+    XSizeHints size_hints;
+    size_hints.x = 0;
+    size_hints.y = 0;
+    size_hints.min_width = (int) SIZE;
+    size_hints.min_height = (int) SIZE;
+    size_hints.max_width = (int) SIZE;
+    size_hints.max_height = (int) SIZE;
+    size_hints.base_width = (int) SIZE;
+    size_hints.base_height = (int) SIZE;
+    size_hints.flags = USPosition | PMinSize | PMaxSize | PBaseSize;
+    XSetWMNormalHints(dpy, app_win, &size_hints);
+
+    // set wmhints
+    XWMHints wm_hints;
+    wm_hints.initial_state = WithdrawnState;
+    wm_hints.icon_window = icon_win;
+    wm_hints.icon_x = 0;
+    wm_hints.icon_y = 0;
+    wm_hints.window_group = app_win;
+    wm_hints.flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint;
+    XSetWMHints(dpy, app_win, &wm_hints);
+
+    // Set command
+    XSetCommand(dpy, app_win, argv, argc);
+
+    // map windows
+    XMapWindow(dpy, icon_win);
+    XMapWindow(dpy, app_win);
+    XSync(dpy, False);
+
+    // create GC
+    unsigned long gcm = GCGraphicsExposures;
+    XGCValues gcv;
+    gcv.graphics_exposures = false;
+    gc = XCreateGC(dpy, root, gcm, &gcv);
+
+    // buffer pixmap
+    buffer = XCreatePixmap(dpy, root, SIZE, SIZE, DefaultDepth(dpy, DefaultScreen(dpy)));
 }
 
-WMDockApp::~WMDockApp()
+void wmd::finalize()
 {
-    XCloseDisplay(p->dpy);
+    XCloseDisplay(dpy);
 }
 
-void WMDockApp::run()
+void wmd::set_background(char** xpm)
 {
-    init();
+    XpmAttributes attr;
+    attr.valuemask = 0;
+    if (XpmCreatePixmapFromData(dpy, root, xpm, &bg_image, &bg_image_mask, &attr) != XpmSuccess)
+        throw std::runtime_error("Could not load XPM pixmap.");
 
+    // XSetWindowBackgroundPixmap(dpy, icon_win, bg_image);
+    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, bg_image_mask, ShapeSet);
+}
+
+bool wmd::running()
+{
+    return true;
+}
+
+void wmd::wait_events(size_t max_wait_ms)
+{
     XEvent e;
-
-    for (;;) {
-        while (XPending(p->dpy)) {
-            XNextEvent(p->dpy, &e);
+    bool has_events = XPending(dpy);
+    if (has_events) {
+        while (XPending(dpy)) {
+            XNextEvent(dpy, &e);
 
             switch (e.type) {
 
             }
         }
 
-        XFlush(p->dpy);
-        std::this_thread::sleep_for(std::chrono::milliseconds(opts.ms_between_frames));
+    } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_ms));
     }
 }
 
-//
-// WMDockComponent
-//
-
-struct WMDockComponent::priv {
-    Pixmap bg_image, bg_image_mask;
-};
-
-WMDockComponent::WMDockComponent(WMDockApp& app)
-    : p(std::make_unique<WMDockComponent::priv>()), app_(app)
+void wmd::new_frame()
 {
+    XCopyArea(dpy, bg_image, buffer, gc, 0, 0, SIZE, SIZE, 0, 0);
 }
 
-void WMDockComponent::init()
+void wmd::render()
 {
-    if (xpm_background()) {
-        XpmAttributes attr;
-        attr.valuemask = 0;
-        if (XpmCreatePixmapFromData(app_.p->dpy, app_.p->root, xpm_background(), &p->bg_image, &p->bg_image_mask, &attr) != XpmSuccess)
-            throw std::runtime_error("Could not load XPM pixmap.");
-
-        XSetWindowBackgroundPixmap(app_.p->dpy, app_.p->icon_win, p->bg_image);
-        XShapeCombineMask(app_.p->dpy, app_.p->icon_win, ShapeBounding, 0, 0, p->bg_image_mask, ShapeSet);
-    }
+    XCopyArea(dpy, buffer, icon_win, gc, 0, 0, SIZE, SIZE, 0, 0);
+    XFlush(dpy);
 }
