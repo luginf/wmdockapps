@@ -19,7 +19,7 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(CC) -o $@ $^ $(LDFLAGS)
 
-wmdsample.o: wmdsample.c $(XPMS)
+wmdsample.o: wmdsample.cc $(XPMS)
 
 %.o: %.c
 	$(CC) $(CFLAGS) -c -o $@ $<
