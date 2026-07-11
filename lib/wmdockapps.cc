@@ -65,7 +65,7 @@ struct PanelColors {
 };
 
 struct Theme {
-    Color lcd_off    = { 118, 124, 111 };
+    Color lcd_off    = { 120, 128, 115 };
     Color lcd_dim    = { 62, 70, 62 };
     Color lcd_on     = { 13, 20, 13 };
     Color lcd_bright = { 0, 0, 0 };
@@ -400,7 +400,7 @@ Image Image::themed_lcd_image(char** xpm)
             sprintf(new_xpm[i], "%c\tc None", xpm[i][0]);
         } else if (i >= 2 && i <= 5) {
             new_xpm[i] = (char *) calloc(12, 1);
-            sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], colors[i+2].r, colors[i+2].g, colors[i+2].b);
+            sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], colors[i-2].r, colors[i-2].g, colors[i-2].b);
         } else {
             new_xpm[i] = (char *) calloc(1, strlen(xpm[0]) + 1);
             strcpy(new_xpm[i], xpm[i]);
