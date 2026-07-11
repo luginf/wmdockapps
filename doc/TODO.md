@@ -2,12 +2,12 @@
   - [x] Configure / make
   - [x] Initialization
   - [x] Sample app
+- [x] Events
 - [ ] Drawing
   - [x] Panel
   - [x] Images
   - [ ] Fonts / text
 - [ ] Theme management
-- [ ] Events
 - [ ] Controls
 - [ ] Drawing (lines, colors, etc)
 - [ ] Argument parsing
