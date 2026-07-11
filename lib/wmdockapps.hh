@@ -13,6 +13,9 @@ namespace wmd {
 struct Image {
     ~Image();
 
+    Image(Image&&) noexcept = default;
+    Image& operator=(Image&&) noexcept = default;
+
     [[nodiscard]] unsigned int w() const { return w_; }
     [[nodiscard]] unsigned int h() const { return h_; }
 
@@ -29,13 +32,6 @@ private:
     friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
 };
 
-/*
-struct LcdBitmap : public Image {
-    explicit LcdBitmap(char* xpm[]);
-    struct priv; std::unique_ptr<priv> p;
-};
-*/
-
 //
 // main functions
 //
@@ -51,7 +47,7 @@ void do_events(size_t max_wait_ms= 50);
 void new_frame();
 void render();
 
-void draw(Image const& image, int pos_x, int pos_y);
+inline void draw(Image const& image, int pos_x, int pos_y) { draw("", image, pos_x, pos_y); }
 bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
 
 enum class Panel { Normal, Backlight, Warning, Error };

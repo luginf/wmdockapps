@@ -3,6 +3,7 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
 #include "sun.xpm"
+#include "font_large_digits.xpm"
 #pragma GCC diagnostic pop
 
 int main(int argc, char* argv[])
@@ -12,6 +13,7 @@ int main(int argc, char* argv[])
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
     auto sun = wmd::Image::color_image(pixmap);
+    auto digits_ = wmd::Image::themed_lcd_image(digits);
 
     // wmd::transparency_mask(bg_xpm);
     wmd::transparency_panel(3, 3, 58, 58);
@@ -27,6 +29,8 @@ int main(int argc, char* argv[])
         // TODO...
         if (wmd::draw("#sun", sun, 8, 8))
             printf("Sun!\n");
+
+        wmd::draw(digits_, 34, 10);
 
         wmd::render();
     }

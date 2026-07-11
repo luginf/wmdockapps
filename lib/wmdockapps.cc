@@ -65,9 +65,10 @@ struct PanelColors {
 };
 
 struct Theme {
-    Color lcd_off = { 118, 124, 111 };
-    Color lcd_dim = { 62, 70, 62 };
-    Color lcd_on  = { 2, 2, 2 };
+    Color lcd_off    = { 118, 124, 111 };
+    Color lcd_dim    = { 62, 70, 62 };
+    Color lcd_on     = { 13, 20, 13 };
+    Color lcd_bright = { 0, 0, 0 };
 
     PanelColors panel_normal = {
         .bevel_dark_1 = { 2, 2, 2 },
@@ -377,8 +378,44 @@ Image Image::color_image(char** xpm)
 
 Image Image::themed_lcd_image(char** xpm)
 {
+    unsigned int w, h, p, n_colors;
+    sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p);
+    if (n_colors != 5) {
+        fprintf(stderr, "Theme LCDs should always have 5 colors: background, off, dim, on and bright.");
+        abort();
+    }
 
-    return Image(nullptr);
+    Color colors[] = {
+        theme.lcd_off,
+        theme.lcd_dim,
+        theme.lcd_on,
+        theme.lcd_bright
+    };
+
+    // copy XPM
+    char** new_xpm = (char **) calloc(h + n_colors + 1, sizeof(char *));
+    for (size_t i = 0; i < (h + n_colors + 1); ++i) {
+        if (i == 1) {
+            new_xpm[i] = (char *) calloc(9, 1);
+            sprintf(new_xpm[i], "%c\tc None", xpm[i][0]);
+        } else if (i >= 2 && i <= 5) {
+            new_xpm[i] = (char *) calloc(12, 1);
+            sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], colors[i+2].r, colors[i+2].g, colors[i+2].b);
+        } else {
+            new_xpm[i] = (char *) calloc(1, strlen(xpm[0]) + 1);
+            strcpy(new_xpm[i], xpm[i]);
+        }
+    }
+
+    // create image
+    Image image(new_xpm);
+
+    // free XPM
+    for (size_t i = 0; i < (h + n_colors + 1); ++i)
+        free(new_xpm[i]);
+    free(new_xpm);
+
+    return image;
 }
 
 Image Image::themed_bitmap(char** xpm)
