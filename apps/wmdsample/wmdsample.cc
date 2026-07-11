@@ -7,6 +7,8 @@
 
 int main(int argc, char* argv[])
 {
+    bool backlight = false;
+
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
     wmd::Image bg(bg_xpm);
@@ -19,7 +21,8 @@ int main(int argc, char* argv[])
 
         wmd::new_frame();
         // wmd::draw(bg, 0, 0);
-        wmd::panel(3, 3, 58, 58, wmd::Panel::Error);
+        if (wmd::panel(3, 3, 58, 58, backlight ? wmd::Panel::Backlight : wmd::Panel::Normal))
+            backlight = !backlight;
 
         // TODO...
 
