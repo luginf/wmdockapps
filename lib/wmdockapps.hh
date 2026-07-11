@@ -41,20 +41,14 @@ using Bitmap = std::array<Image, 4>;
 // Font
 //
 
-/*
 struct Font {
-    Font(Image image_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
-        : image(std::move(image_)),
-          char_start(char_start_), char_end(char_end_),
-          char_w(char_w_), char_h(char_h_),
-          chars_per_line(chars_per_line_) {}
+    Font(Image image_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_);
 
     Image image;
     uint8_t char_start, char_end;
     int char_w, char_h;
     int chars_per_line;
 };
-*/
 
 //
 // main functions
