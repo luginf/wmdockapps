@@ -16,6 +16,8 @@ struct Image {
 
     Image(Image&&) noexcept = default;
     Image& operator=(Image&&) noexcept = default;
+    Image(Image const&) noexcept = delete;
+    Image& operator=(Image const&) noexcept = delete;
 
     [[nodiscard]] unsigned int w() const { return w_; }
     [[nodiscard]] unsigned int h() const { return h_; }
@@ -34,6 +36,7 @@ private:
 };
 
 using Bitmap = std::array<Image, 4>;
+
 
 //
 // main functions

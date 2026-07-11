@@ -414,7 +414,7 @@ Image Image::themed_lcd_image(char** xpm)
             new_xpm[i] = (char *) calloc(12, 1);
             sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], colors[i-2].r, colors[i-2].g, colors[i-2].b);
         } else {
-            new_xpm[i] = (char *) calloc(1, strlen(xpm[0]) + 1);
+            new_xpm[i] = (char *) calloc(1, strlen(xpm[i]) + 1);
             strcpy(new_xpm[i], xpm[i]);
         }
     }
@@ -451,7 +451,7 @@ Bitmap Image::themed_bitmap(char** xpm_)
                 new_xpm[i] = (char *) calloc(12, 1);
                 sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], fg.r, fg.g, fg.b);
             } else {
-                new_xpm[i] = (char *) calloc(1, strlen(xpm[0]) + 1);
+                new_xpm[i] = (char *) calloc(1, strlen(xpm[i]) + 1);
                 strcpy(new_xpm[i], xpm[i]);
             }
         }
