@@ -18,6 +18,10 @@ using namespace std::string_literals;
 
 namespace wmd {
 
+//
+// variables
+//
+
 static Display* dpy;
 static Window   root, app_win, icon_win;
 static GC       gc;
@@ -31,7 +35,7 @@ constexpr unsigned long SIZE = 64;
 
 struct Color { uint8_t r, g, b; };
 
-struct Panel {
+struct PanelColors {
     Color bevel_dark_1;
     Color bevel_dark_2;
     Color bevel_dark_3;
@@ -41,15 +45,15 @@ struct Panel {
 };
 
 struct Theme {
-    Panel panel_normal = {
+    PanelColors panel_normal = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
         .bevel_dark_3 = { 50, 54, 55 },
         .bevel_dark_4 = { 85, 90, 85 },
         .bevel_light  = { 222, 222, 222 },
-        .bg           = { 110, 118, 110 },
+        .bg           = { 120, 130, 120 },
     };
-    Panel panel_backlight = {
+    PanelColors panel_backlight = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
         .bevel_dark_3 = { 50, 54, 55 },
@@ -57,7 +61,7 @@ struct Theme {
         .bevel_light  = { 222, 222, 222 },
         .bg           = { 110, 198, 59 },
     };
-    Panel panel_error = {
+    PanelColors panel_error = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
         .bevel_dark_3 = { 103, 0, 0 },
@@ -72,6 +76,19 @@ static Theme theme;
 struct Image::priv {
     Pixmap image      = None;
 };
+
+//
+// support functions
+//
+
+static unsigned long xcolor(Color const& c)
+{
+    return ((uint32_t) c.r << 16) | ((uint32_t) c.g << 8) | c.b;
+}
+
+//
+// initialization
+//
 
 void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
 {
@@ -142,14 +159,6 @@ void init(int argc, char** argv, const char* instance_name_, const char* class_n
     // buffer pixmap
     buffer = XCreatePixmap(dpy, root, SIZE, SIZE, (unsigned int) DefaultDepth(dpy, DefaultScreen(dpy)));
 
-    // create empty transparency mask
-    clip_mask = XCreatePixmap(dpy, root, SIZE, SIZE, 1);
-    XGCValues gcvt;
-    gcvt.foreground = 1;   // non-transparent
-    GC gct = XCreateGC(dpy, clip_mask, GCForeground, &gcvt);
-    XFillRectangle(dpy, clip_mask, gct, 0, 0, SIZE, SIZE);
-    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, clip_mask, ShapeSet);
-    XFreeGC(dpy, gct);
 }
 
 void finalize()
@@ -158,15 +167,34 @@ void finalize()
     XCloseDisplay(dpy);
 }
 
+//
+// immediate commands
+//
+
 void transparency_mask(char* xpm[])
 {
-    XFreePixmap(dpy, clip_mask);
+    if (clip_mask != None)
+        XFreePixmap(dpy, clip_mask);
 
     XpmAttributes attr;
     Pixmap pixmap;
     if (XpmCreatePixmapFromData(dpy, root, xpm, &pixmap, &clip_mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
     XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, clip_mask, ShapeSet);
+}
+
+void transparency_panel(int x, int y, int w, int h)
+{
+    // create empty transparency mask
+    clip_mask = XCreatePixmap(dpy, root, (unsigned) w, (unsigned) h, 1);
+    XGCValues gcvt;
+    gcvt.foreground = 0;   // transparent
+    GC gct = XCreateGC(dpy, clip_mask, GCForeground, &gcvt);
+    XSetForeground(dpy, gct, 1);
+    XFillRectangle(dpy, clip_mask, gct, 0, 1, w, h-1);
+    XFillRectangle(dpy, clip_mask, gct, 1, 0, w-1, h);
+    XShapeCombineMask(dpy, icon_win, ShapeBounding, x, y, clip_mask, ShapeSet);
+    XFreeGC(dpy, gct);
 }
 
 bool running()
@@ -196,6 +224,43 @@ void new_frame()
 {
 }
 
+bool panel(int x, int y, int w, int h, Panel type)
+{
+    PanelColors const& c = type == Panel::Normal ? theme.panel_normal : (type == Panel::Backlight ? theme.panel_backlight : theme.panel_error);
+
+    XSetForeground(dpy, gc, xcolor(c.bg));
+    XFillRectangle(dpy, buffer, gc, x + 4, y + 4, (uint32_t) (w - 6), (uint32_t) (h - 6));
+
+    XSetForeground(dpy, gc, xcolor(c.bevel_dark_1));
+    XDrawLine(dpy, buffer, gc, x+1, y, x+w-2, y);
+    XDrawLine(dpy, buffer, gc, x, y+1, x, y+h-2);
+    XDrawLine(dpy, buffer, gc, x, y+h-2, x+w-3, y+h-2);
+    XDrawLine(dpy, buffer, gc, x+w-2, y, x+w-2, y+h-3);
+    XDrawPoint(dpy, buffer, gc, x+1, y+1);
+
+    XSetForeground(dpy, gc, xcolor(c.bevel_dark_2));
+    XDrawLine(dpy, buffer, gc, x+2, y+1, x+w-3, y+1);
+    XDrawLine(dpy, buffer, gc, x+1, y+2, x+1, y+h-3);
+    XDrawPoint(dpy, buffer, gc, x+2, y+2);
+
+    XSetForeground(dpy, gc, xcolor(c.bevel_dark_3));
+    XDrawLine(dpy, buffer, gc, x+3, y+2, x+w-3, y+2);
+    XDrawLine(dpy, buffer, gc, x+2, y+3, x+2, y+h-3);
+    XDrawPoint(dpy, buffer, gc, x+3, y+3);
+
+    XSetForeground(dpy, gc, xcolor(c.bevel_dark_4));
+    XDrawLine(dpy, buffer, gc, x+4, y+3, x+w-3, y+3);
+    XDrawLine(dpy, buffer, gc, x+3, y+4, x+3, y+h-3);
+    XDrawPoint(dpy, buffer, gc, x+4, y+4);
+
+    XSetForeground(dpy, gc, xcolor(c.bevel_light));
+    XDrawLine(dpy, buffer, gc, x+1, y+h-1, x+w-2, y+h-1);
+    XDrawLine(dpy, buffer, gc, x+w-1, y+1, x+w-1, y+h-2);
+    XDrawPoint(dpy, buffer, gc, x+w-2, y+h-2);
+
+    return false;
+}
+
 void render()
 {
     XCopyArea(dpy, buffer, icon_win, gc, 0, 0, SIZE, SIZE, 0, 0);
@@ -206,7 +271,6 @@ void draw(Image const& image, int pos_x, int pos_y)
 {
     XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, SIZE, SIZE, pos_x, pos_y);
 }
-
 
 //
 // IMAGE

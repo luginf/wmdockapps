@@ -28,6 +28,7 @@ void init(int argc, char* argv[], const char* instance_name, const char* class_n
 void finalize();
 
 void transparency_mask(char* xpm[]);
+void transparency_panel(int x, int y, int w, int h);
 
 bool running();
 void wait_events(size_t max_wait_ms=50);
@@ -35,6 +36,9 @@ void new_frame();
 void render();
 
 void draw(Image const& image, int pos_x, int pos_y);
+
+enum class Panel { Normal, Backlight, Error };
+bool panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
 }
 
