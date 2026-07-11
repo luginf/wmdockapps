@@ -3,7 +3,7 @@
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
 #include "sun.xpm"
-#include "font_large_digits.xpm"
+#include "digits.xpm"
 #include "bitmap.xpm"
 #pragma GCC diagnostic pop
 
