@@ -377,6 +377,9 @@ Image::Image(char** xpm)
     XGetGeometry(dpy, p->image, &win, &x, &y, &w_, &h_, &p1, &p2);
 }
 
+Image::Image(Image&&) noexcept = default;
+Image& Image::operator=(Image&&) noexcept = default;
+
 Image::~Image()
 {
     XFreePixmap(dpy, p->image);
@@ -479,7 +482,7 @@ Bitmap Image::themed_bitmap(char** xpm_)
 // Font
 //
 
-Font::Font(Image image_, Image null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
+Font::Font(Bitmap image_, Bitmap null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
     : image(std::move(image_)), null_char(std::move(null_char_)),
       char_start(char_start_), char_end(char_end_),
       char_w(char_w_), char_h(char_h_),

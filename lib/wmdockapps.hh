@@ -14,8 +14,8 @@ namespace wmd {
 struct Image {
     ~Image();
 
-    Image(Image&&) noexcept = default;
-    Image& operator=(Image&&) noexcept = default;
+    Image(Image&&) noexcept;
+    Image& operator=(Image&&) noexcept;
     Image(Image const&) noexcept = delete;
     Image& operator=(Image const&) noexcept = delete;
 
@@ -42,9 +42,9 @@ using Bitmap = std::array<Image, 4>;
 //
 
 struct Font {
-    Font(Image image_, Image null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_);
+    Font(Bitmap image_, Bitmap null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_);
 
-    Image image, null_char;
+    Bitmap image, null_char;
     uint8_t char_start, char_end;
     int char_w, char_h;
     int chars_per_line;
