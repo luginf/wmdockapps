@@ -6,6 +6,10 @@
 
 namespace wmd {
 
+//
+// Image
+//
+
 struct Image {
     explicit Image(char* xpm[]);
     ~Image();
@@ -13,14 +17,17 @@ struct Image {
 private:
     struct priv; std::unique_ptr<priv> p;
 
-    friend void clip_mask(Image const& image);
     friend void draw(Image const& image, int pos_x, int pos_y);
 };
+
+//
+// main functions
+//
 
 void init(int argc, char* argv[], const char* instance_name, const char* class_name);
 void finalize();
 
-void clip_mask(Image const& image);
+void transparency_mask(char* xpm[]);
 
 bool running();
 void wait_events(size_t max_wait_ms=50);

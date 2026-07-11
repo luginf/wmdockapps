@@ -1,8 +1,5 @@
 #include "../../lib/wmdockapps.hh"
 
-#include <cstdio>
-#include <stdexcept>
-
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
 #include "bg.xpm"
@@ -13,7 +10,8 @@ int main(int argc, char* argv[])
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
     wmd::Image bg(bg_xpm);
-    wmd::clip_mask(bg);
+
+    wmd::transparency_mask(bg_xpm);
 
     while (wmd::running()) {
         wmd::wait_events();

@@ -1,10 +1,11 @@
 #include "wmdockapps.hh"
 
 #include <cstring>
+#include <cstdint>
+
 #include <string>
 #include <stdexcept>
 #include <thread>
-#include <utility>
 
 using namespace std::string_literals;
 
@@ -20,16 +21,56 @@ namespace wmd {
 static Display* dpy;
 static Window   root, app_win, icon_win;
 static GC       gc;
-static Pixmap   buffer = 0;
+static Pixmap   buffer = None;
+static Pixmap   clip_mask = None;
 
 static char     instance_name[256];
 static char     class_name[256];
 
 constexpr unsigned long SIZE = 64;
 
+struct Color { uint8_t r, g, b; };
+
+struct Panel {
+    Color bevel_dark_1;
+    Color bevel_dark_2;
+    Color bevel_dark_3;
+    Color bevel_dark_4;
+    Color bevel_light;
+    Color bg;
+};
+
+struct Theme {
+    Panel panel_normal = {
+        .bevel_dark_1 = { 2, 2, 2 },
+        .bevel_dark_2 = { 19, 19, 19 },
+        .bevel_dark_3 = { 50, 54, 55 },
+        .bevel_dark_4 = { 85, 90, 85 },
+        .bevel_light  = { 222, 222, 222 },
+        .bg           = { 110, 118, 110 },
+    };
+    Panel panel_backlight = {
+        .bevel_dark_1 = { 2, 2, 2 },
+        .bevel_dark_2 = { 19, 19, 19 },
+        .bevel_dark_3 = { 50, 54, 55 },
+        .bevel_dark_4 = { 85, 90, 85 },
+        .bevel_light  = { 222, 222, 222 },
+        .bg           = { 110, 198, 59 },
+    };
+    Panel panel_error = {
+        .bevel_dark_1 = { 2, 2, 2 },
+        .bevel_dark_2 = { 19, 19, 19 },
+        .bevel_dark_3 = { 103, 0, 0 },
+        .bevel_dark_4 = { 141, 35, 32 },
+        .bevel_light  = { 222, 222, 222 },
+        .bg           = { 170, 62, 57 },
+    };
+};
+
+static Theme theme;
+
 struct Image::priv {
     Pixmap image      = None;
-    Pixmap image_mask = None;
 };
 
 void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
@@ -99,17 +140,33 @@ void init(int argc, char** argv, const char* instance_name_, const char* class_n
     gc = XCreateGC(dpy, root, gcm, &gcv);
 
     // buffer pixmap
-    buffer = XCreatePixmap(dpy, root, SIZE, SIZE, DefaultDepth(dpy, DefaultScreen(dpy)));
+    buffer = XCreatePixmap(dpy, root, SIZE, SIZE, (unsigned int) DefaultDepth(dpy, DefaultScreen(dpy)));
+
+    // create empty transparency mask
+    clip_mask = XCreatePixmap(dpy, root, SIZE, SIZE, 1);
+    XGCValues gcvt;
+    gcvt.foreground = 1;   // non-transparent
+    GC gct = XCreateGC(dpy, clip_mask, GCForeground, &gcvt);
+    XFillRectangle(dpy, clip_mask, gct, 0, 0, SIZE, SIZE);
+    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, clip_mask, ShapeSet);
+    XFreeGC(dpy, gct);
 }
 
 void finalize()
 {
+    XFreePixmap(dpy, clip_mask);
     XCloseDisplay(dpy);
 }
 
-void clip_mask(Image const& image)
+void transparency_mask(char* xpm[])
 {
-    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, image.p->image_mask, ShapeSet);
+    XFreePixmap(dpy, clip_mask);
+
+    XpmAttributes attr;
+    Pixmap pixmap;
+    if (XpmCreatePixmapFromData(dpy, root, xpm, &pixmap, &clip_mask, &attr) != XpmSuccess)
+        throw std::runtime_error("Could not load XPM pixmap.");
+    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, clip_mask, ShapeSet);
 }
 
 bool running()
@@ -147,7 +204,7 @@ void render()
 
 void draw(Image const& image, int pos_x, int pos_y)
 {
-    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, SIZE, SIZE, 0, 0);
+    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, SIZE, SIZE, pos_x, pos_y);
 }
 
 
@@ -159,7 +216,7 @@ Image::Image(char** xpm)
     : p(std::make_unique<Image::priv>())
 {
     XpmAttributes attr;
-    if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, &p->image_mask, &attr) != XpmSuccess)
+    if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, nullptr, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
 
     // XSetWindowBackgroundPixmap(dpy, icon_win, bg_image);
@@ -169,7 +226,6 @@ Image::Image(char** xpm)
 Image::~Image()
 {
     XFreePixmap(dpy, p->image);
-    XFreePixmap(dpy, p->image_mask);
 }
 
 }
