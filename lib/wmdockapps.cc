@@ -119,6 +119,8 @@ static unsigned long xcolor(RGBColor const& c)
 // initialization
 //
 
+static void init_fonts();
+
 void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
 {
     strncpy(instance_name, instance_name_, strlen(instance_name));
@@ -190,6 +192,8 @@ void init(int argc, char** argv, const char* instance_name_, const char* class_n
 
     // buffer pixmap
     buffer = XCreatePixmap(dpy, root, SIZE, SIZE, (unsigned int) DefaultDepth(dpy, DefaultScreen(dpy)));
+
+    init_fonts();
 }
 
 void finalize()
@@ -484,5 +488,10 @@ Font::Font(Image image_, Image null_char_, uint8_t char_start_, uint8_t char_end
       char_start(char_start_), char_end(char_end_),
       char_w(char_w_), char_h(char_h_),
       chars_per_line(chars_per_line_) {}
+
+void init_fonts()
+{
+    ::font_large_digits =
+}
 
 }

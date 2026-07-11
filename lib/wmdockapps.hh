@@ -50,6 +50,10 @@ struct Font {
     int chars_per_line;
 };
 
+struct Fonts
+{
+};
+
 //
 // main functions
 //
