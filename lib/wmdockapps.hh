@@ -50,9 +50,7 @@ struct Font {
     int chars_per_line;
 };
 
-struct Fonts
-{
-};
+Font font_large_digits();
 
 //
 // main functions
