@@ -329,9 +329,10 @@ void panel(int x, int y, int w, int h, Panel type)
     panel("", x, y, w, h, type);
 }
 
-void draw(Image const& image, int pos_x, int pos_y)
+bool draw(std::string const& id, Image const& image, int pos_x, int pos_y)
 {
     XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, SIZE, SIZE, pos_x, pos_y);
+    return false;
 }
 
 //
