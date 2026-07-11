@@ -24,7 +24,7 @@ namespace wmd {
 // variables
 //
 
-struct Color { uint8_t r, g, b; };
+struct RGBColor { uint8_t r, g, b; };
 
 static Display* dpy;
 static Window   root, app_win, icon_win;
@@ -56,19 +56,19 @@ struct Image::priv {
 //
 
 struct PanelColors {
-    Color bevel_dark_1;
-    Color bevel_dark_2;
-    Color bevel_dark_3;
-    Color bevel_dark_4;
-    Color bevel_light;
-    Color bg;
+    RGBColor bevel_dark_1;
+    RGBColor bevel_dark_2;
+    RGBColor bevel_dark_3;
+    RGBColor bevel_dark_4;
+    RGBColor bevel_light;
+    RGBColor bg;
 };
 
 struct Theme {
-    Color lcd_off    = { 120, 128, 115 };
-    Color lcd_dim    = { 62, 70, 62 };
-    Color lcd_on     = { 13, 20, 13 };
-    Color lcd_bright = { 0, 0, 0 };
+    RGBColor lcd_off    = {120, 128, 115 };
+    RGBColor lcd_dim    = {62, 70, 62 };
+    RGBColor lcd_on     = {13, 20, 13 };
+    RGBColor lcd_bright = {0, 0, 0 };
 
     PanelColors panel_normal = {
         .bevel_dark_1 = { 2, 2, 2 },
@@ -110,7 +110,7 @@ static Theme theme;
 // support functions
 //
 
-static unsigned long xcolor(Color const& c)
+static unsigned long xcolor(RGBColor const& c)
 {
     return ((uint32_t) c.r << 16) | ((uint32_t) c.g << 8) | c.b;
 }
@@ -385,7 +385,7 @@ Image Image::themed_lcd_image(char** xpm)
         abort();
     }
 
-    Color colors[] = {
+    RGBColor colors[] = {
         theme.lcd_off,
         theme.lcd_dim,
         theme.lcd_on,
@@ -420,7 +420,7 @@ Image Image::themed_lcd_image(char** xpm)
 
 Bitmap Image::themed_bitmap(char** xpm_)
 {
-    auto bitmap = [](char** xpm, Color const& fg) -> Image {
+    auto bitmap = [](char** xpm, RGBColor const& fg) -> Image {
 
         unsigned int w, h, p, n_colors;
         sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p);
