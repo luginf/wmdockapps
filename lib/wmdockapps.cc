@@ -15,7 +15,6 @@ using namespace std::string_literals;
 #include <X11/X.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
-#include <X11/Xproto.h>
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
 
@@ -66,6 +65,10 @@ struct PanelColors {
 };
 
 struct Theme {
+    Color lcd_off = { 118, 124, 111 };
+    Color lcd_dim = { 62, 70, 62 };
+    Color lcd_on  = { 2, 2, 2 };
+
     PanelColors panel_normal = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
