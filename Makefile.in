@@ -15,4 +15,4 @@ wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
 	$(CXX) -o $@ $^ ${LDFLAGS}
 
 clean:
-	rm -f libwmdockapps.a wmdsample *.o **/*.o
+	rm -f libwmdockapps.a wmdsample *.o apps/wmdsample/*.o

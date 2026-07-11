@@ -31,14 +31,15 @@ void transparency_mask(char* xpm[]);
 void transparency_panel(int x, int y, int w, int h);
 
 bool running();
-void wait_events(size_t max_wait_ms=50);
+void do_events(size_t max_wait_ms= 50);
 void new_frame();
 void render();
 
 void draw(Image const& image, int pos_x, int pos_y);
 
 enum class Panel { Normal, Backlight, Warning, Error };
-bool panel(int x, int y, int w, int h, Panel type=Panel::Normal);
+bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
+void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
 }
 

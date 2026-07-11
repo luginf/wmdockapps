@@ -1,14 +1,15 @@
-- [ ] Create base library and app
-  - [ ] Configure / make
-  - [ ] Initialization
-  - [ ] Sample app
+- [x] Create base library and app
+  - [x] Configure / make
+  - [x] Initialization
+  - [x] Sample app
 - [ ] Drawing
-  - [ ] Basic drawing / colors
+  - [x] Panel
   - [ ] Images
   - [ ] Fonts / text
 - [ ] Theme management
 - [ ] Events
 - [ ] Controls
+- [ ] Drawing (lines, colors, etc)
 - [ ] Argument parsing
 - [ ] Readme
 - [ ] Applications

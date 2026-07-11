@@ -3,9 +3,12 @@
 #include <cstring>
 #include <cstdint>
 
+#include <ranges>
 #include <string>
 #include <stdexcept>
 #include <thread>
+#include <vector>
+#include <unordered_set>
 
 using namespace std::string_literals;
 
@@ -22,18 +25,35 @@ namespace wmd {
 // variables
 //
 
+struct Color { uint8_t r, g, b; };
+
 static Display* dpy;
 static Window   root, app_win, icon_win;
 static GC       gc;
+static Atom     delete_window;
 static Pixmap   buffer = None;
 static Pixmap   clip_mask = None;
+static bool     running_ = true;
 
 static char     instance_name[256];
 static char     class_name[256];
 
+struct WidgetRect {
+    std::string id;
+    int x, y, w, h;
+};
+static std::vector<WidgetRect> ids;
+static std::unordered_set<std::string> ids_with_events;
+
 constexpr unsigned long SIZE = 64;
 
-struct Color { uint8_t r, g, b; };
+struct Image::priv {
+    Pixmap image      = None;
+};
+
+//
+// theme
+//
 
 struct PanelColors {
     Color bevel_dark_1;
@@ -81,10 +101,6 @@ struct Theme {
 
 static Theme theme;
 
-struct Image::priv {
-    Pixmap image      = None;
-};
-
 //
 // support functions
 //
@@ -119,7 +135,7 @@ void init(int argc, char** argv, const char* instance_name_, const char* class_n
     XSetClassHint(dpy, app_win, &class_hint);
 
     // delete atom
-    Atom delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
+    delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
     XSetWMProtocols(dpy, app_win, &delete_window, 1);
     XSetWMProtocols(dpy, icon_win, &delete_window, 1);
 
@@ -153,6 +169,9 @@ void init(int argc, char** argv, const char* instance_name_, const char* class_n
     // Set command
     XSetCommand(dpy, app_win, argv, argc);
 
+    // capture events
+    XSelectInput(dpy, icon_win, ButtonPressMask);
+
     // map windows
     XMapWindow(dpy, icon_win);
     XMapWindow(dpy, app_win);
@@ -166,13 +185,66 @@ void init(int argc, char** argv, const char* instance_name_, const char* class_n
 
     // buffer pixmap
     buffer = XCreatePixmap(dpy, root, SIZE, SIZE, (unsigned int) DefaultDepth(dpy, DefaultScreen(dpy)));
-
 }
 
 void finalize()
 {
     XFreePixmap(dpy, clip_mask);
     XCloseDisplay(dpy);
+}
+
+//
+// loop
+//
+
+bool running()
+{
+    return running_;
+}
+
+void do_events(size_t max_wait_ms)
+{
+    ids_with_events.clear();
+
+    XEvent e;
+    bool has_events = XPending(dpy);
+    if (has_events) {
+        while (XPending(dpy)) {
+            XNextEvent(dpy, &e);
+
+            switch (e.type) {
+                case ButtonPress:
+                    if (e.xbutton.button == Button1) {
+                        for (auto const& w : std::ranges::reverse_view(ids)) {
+                            if (e.xbutton.x >= w.x && e.xbutton.x < w.x + w.w && e.xbutton.y >= w.y && e.xbutton.y < w.y + w.h) {
+                                ids_with_events.emplace(w.id);
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case ClientMessage:
+                    if ((Atom) e.xclient.data.l[0] == delete_window)
+                        running_ = false;
+                    break;
+                default: break;
+            }
+        }
+
+    } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_ms));
+    }
+}
+
+void new_frame()
+{
+    ids.clear();
+}
+
+void render()
+{
+    XCopyArea(dpy, buffer, icon_win, gc, 0, 0, SIZE, SIZE, 0, 0);
+    XFlush(dpy);
 }
 
 //
@@ -199,40 +271,13 @@ void transparency_panel(int x, int y, int w, int h)
     gcvt.foreground = 0;   // transparent
     GC gct = XCreateGC(dpy, clip_mask, GCForeground, &gcvt);
     XSetForeground(dpy, gct, 1);
-    XFillRectangle(dpy, clip_mask, gct, 0, 1, w, h-1);
-    XFillRectangle(dpy, clip_mask, gct, 1, 0, w-1, h);
+    XFillRectangle(dpy, clip_mask, gct, 0, 1, (unsigned) w, (unsigned) h-1);
+    XFillRectangle(dpy, clip_mask, gct, 1, 0, (unsigned) w-1, (unsigned) h);
     XShapeCombineMask(dpy, icon_win, ShapeBounding, x, y, clip_mask, ShapeSet);
     XFreeGC(dpy, gct);
 }
 
-bool running()
-{
-    return true;
-}
-
-void wait_events(size_t max_wait_ms)
-{
-    XEvent e;
-    bool has_events = XPending(dpy);
-    if (has_events) {
-        while (XPending(dpy)) {
-            XNextEvent(dpy, &e);
-
-            switch (e.type) {
-
-            }
-        }
-
-    } else {
-        std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_ms));
-    }
-}
-
-void new_frame()
-{
-}
-
-bool panel(int x, int y, int w, int h, Panel type)
+bool panel(std::string const& id, int x, int y, int w, int h, Panel type)
 {
     PanelColors c;
     switch (type) {
@@ -273,13 +318,15 @@ bool panel(int x, int y, int w, int h, Panel type)
     XDrawLine(dpy, buffer, gc, x+w-1, y+1, x+w-1, y+h-2);
     XDrawPoint(dpy, buffer, gc, x+w-2, y+h-2);
 
-    return false;
+    if (!id.empty())
+        ids.emplace_back(id, x, y, w, h);
+
+    return !id.empty() && ids_with_events.contains(id);
 }
 
-void render()
+void panel(int x, int y, int w, int h, Panel type)
 {
-    XCopyArea(dpy, buffer, icon_win, gc, 0, 0, SIZE, SIZE, 0, 0);
-    XFlush(dpy);
+    panel("", x, y, w, h, type);
 }
 
 void draw(Image const& image, int pos_x, int pos_y)
@@ -297,9 +344,6 @@ Image::Image(char** xpm)
     XpmAttributes attr;
     if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, nullptr, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
-
-    // XSetWindowBackgroundPixmap(dpy, icon_win, bg_image);
-
 }
 
 Image::~Image()
