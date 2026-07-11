@@ -418,9 +418,49 @@ Image Image::themed_lcd_image(char** xpm)
     return image;
 }
 
-Image Image::themed_bitmap(char** xpm)
+Bitmap Image::themed_bitmap(char** xpm_)
 {
-    return Image(nullptr);
+    auto bitmap = [](char** xpm, Color const& fg) -> Image {
+
+        unsigned int w, h, p, n_colors;
+        sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p);
+        if (n_colors != 2) {
+            fprintf(stderr, "Bitmap LCDs should always have 2 colors: background and foreground.");
+            abort();
+        }
+
+        // copy XPM
+        char** new_xpm = (char **) calloc(h + n_colors + 1, sizeof(char *));
+        for (size_t i = 0; i < (h + n_colors + 1); ++i) {
+            if (i == 1) {
+                new_xpm[i] = (char *) calloc(9, 1);
+                sprintf(new_xpm[i], "%c\tc None", xpm[i][0]);
+            } else if (i == 2) {
+                new_xpm[i] = (char *) calloc(12, 1);
+                sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], fg.r, fg.g, fg.b);
+            } else {
+                new_xpm[i] = (char *) calloc(1, strlen(xpm[0]) + 1);
+                strcpy(new_xpm[i], xpm[i]);
+            }
+        }
+
+        // create image
+        Image image(new_xpm);
+
+        // free XPM
+        for (size_t i = 0; i < (h + n_colors + 1); ++i)
+            free(new_xpm[i]);
+        free(new_xpm);
+
+        return image;
+    };
+
+    return {
+        bitmap(xpm_, theme.lcd_off),
+        bitmap(xpm_, theme.lcd_dim),
+        bitmap(xpm_, theme.lcd_on),
+        bitmap(xpm_, theme.lcd_bright),
+    };
 }
 
 }

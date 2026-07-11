@@ -1,6 +1,7 @@
 #ifndef WMDOCKAPPS_WMDOCKAPP_HH
 #define WMDOCKAPPS_WMDOCKAPP_HH
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -19,9 +20,9 @@ struct Image {
     [[nodiscard]] unsigned int w() const { return w_; }
     [[nodiscard]] unsigned int h() const { return h_; }
 
-    static Image color_image(char* xpm[]);
-    static Image themed_lcd_image(char* xpm[]);
-    static Image themed_bitmap(char* xpm[]);
+    static Image  color_image(char* xpm[]);
+    static Image  themed_lcd_image(char* xpm[]);
+    static std::array<Image, 4> themed_bitmap(char* xpm[]);
 
 private:
     explicit Image(char* xpm[]);
@@ -31,6 +32,8 @@ private:
 
     friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
 };
+
+using Bitmap = std::array<Image, 4>;
 
 //
 // main functions

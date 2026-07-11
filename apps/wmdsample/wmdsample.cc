@@ -4,6 +4,7 @@
 #pragma GCC diagnostic ignored "-Wwrite-strings"
 #include "sun.xpm"
 #include "font_large_digits.xpm"
+#include "bitmap.xpm"
 #pragma GCC diagnostic pop
 
 int main(int argc, char* argv[])
@@ -14,6 +15,7 @@ int main(int argc, char* argv[])
 
     auto sun = wmd::Image::color_image(pixmap);
     auto digits_ = wmd::Image::themed_lcd_image(digits);
+    auto bitmap_ = wmd::Image::themed_bitmap(bitmap);
 
     // wmd::transparency_mask(bg_xpm);
     wmd::transparency_panel(3, 3, 58, 58);
