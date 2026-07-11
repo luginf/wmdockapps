@@ -479,11 +479,10 @@ Bitmap Image::themed_bitmap(char** xpm_)
 // Font
 //
 
-Font::Font(Image image_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
-    : image(std::move(image_)),
+Font::Font(Image image_, Image null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
+    : image(std::move(image_)), null_char(std::move(null_char_)),
       char_start(char_start_), char_end(char_end_),
       char_w(char_w_), char_h(char_h_),
       chars_per_line(chars_per_line_) {}
-
 
 }

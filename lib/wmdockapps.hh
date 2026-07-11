@@ -42,9 +42,9 @@ using Bitmap = std::array<Image, 4>;
 //
 
 struct Font {
-    Font(Image image_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_);
+    Font(Image image_, Image null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_);
 
-    Image image;
+    Image image, null_char;
     uint8_t char_start, char_end;
     int char_w, char_h;
     int chars_per_line;
