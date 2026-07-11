@@ -30,7 +30,7 @@ private:
     struct priv; std::unique_ptr<priv> p;
     unsigned int w_ = 0, h_ = 0;
 
-    friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
+    friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int w, int h);
 };
 
 using Bitmap = std::array<Image, 4>;
@@ -53,11 +53,11 @@ void do_events(size_t max_wait_ms= 50);
 void new_frame();
 void render();
 
-bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
-inline void draw(Image const& image, int pos_x, int pos_y) { draw("", image, pos_x, pos_y); }
+bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int w=0, int h=0);
+inline void draw(Image const& image, int pos_x, int pos_y, int w=0, int h=0) { draw("", image, pos_x, pos_y, w, h); }
 
-bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y);
-inline void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y) { draw("", bitmap, color, pos_x, pos_y); }
+bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int w=0, int h=0);
+inline void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int w=0, int h=0) { draw("", bitmap, color, pos_x, pos_y, w, h); }
 
 bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
 void panel(int x, int y, int w, int h, Panel type=Panel::Normal);

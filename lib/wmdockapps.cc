@@ -121,8 +121,8 @@ static unsigned long xcolor(RGBColor const& c)
 
 void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
 {
-    strncpy(instance_name, instance_name_, sizeof(instance_name));
-    strncpy(class_name, class_name_, sizeof(class_name));
+    strncpy(instance_name, instance_name_, strlen(instance_name));
+    strncpy(class_name, class_name_, strlen(class_name));
 
     // detect things
     if ((dpy = XOpenDisplay(nullptr)) == nullptr)
@@ -333,13 +333,13 @@ void panel(int x, int y, int w, int h, Panel type)
     panel("", x, y, w, h, type);
 }
 
-bool draw(std::string const& id, Image const& image, int pos_x, int pos_y)
+bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int w, int h)
 {
     if (image.p->mask != None) {
         XSetClipMask(dpy, gc, image.p->mask);
         XSetClipOrigin(dpy, gc, pos_x, pos_y);
     }
-    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, image.w(), image.h(), pos_x, pos_y);
+    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, w ? (unsigned) w : image.w(), h ? (unsigned) h : image.h(), pos_x, pos_y);
     XSetClipMask(dpy, gc, None);
 
     if (!id.empty())
@@ -347,13 +347,13 @@ bool draw(std::string const& id, Image const& image, int pos_x, int pos_y)
     return !id.empty() && ids_with_events.contains(id);
 }
 
-bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y)
+bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int w, int h)
 {
     switch (color) {
-        case LCDColor::Off:     return draw(id, bitmap[0], pos_x, pos_y); break;
-        case LCDColor::Dim:     return draw(id, bitmap[1], pos_x, pos_y); break;
-        case LCDColor::On:      return draw(id, bitmap[2], pos_x, pos_y); break;
-        case LCDColor::Bright:  return draw(id, bitmap[3], pos_x, pos_y); break;
+        case LCDColor::Off:     return draw(id, bitmap[0], pos_x, pos_y, w, h); break;
+        case LCDColor::Dim:     return draw(id, bitmap[1], pos_x, pos_y, w, h); break;
+        case LCDColor::On:      return draw(id, bitmap[2], pos_x, pos_y, w, h); break;
+        case LCDColor::Bright:  return draw(id, bitmap[3], pos_x, pos_y, w, h); break;
         default:
             abort();
     }
