@@ -39,6 +39,9 @@ using Bitmap = std::array<Image, 4>;
 // main functions
 //
 
+enum class Panel { Normal, Backlight, Warning, Error };
+enum class LCDColor { Off, Dim, On, Bright };
+
 void init(int argc, char* argv[], const char* instance_name, const char* class_name);
 void finalize();
 
@@ -50,10 +53,12 @@ void do_events(size_t max_wait_ms= 50);
 void new_frame();
 void render();
 
-inline void draw(Image const& image, int pos_x, int pos_y) { draw("", image, pos_x, pos_y); }
 bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
+inline void draw(Image const& image, int pos_x, int pos_y) { draw("", image, pos_x, pos_y); }
 
-enum class Panel { Normal, Backlight, Warning, Error };
+bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y);
+inline void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y) { draw("", bitmap, color, pos_x, pos_y); }
+
 bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
 void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 

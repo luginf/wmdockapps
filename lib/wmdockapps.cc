@@ -65,10 +65,10 @@ struct PanelColors {
 };
 
 struct Theme {
-    RGBColor lcd_off    = {120, 128, 115 };
-    RGBColor lcd_dim    = {62, 70, 62 };
-    RGBColor lcd_on     = {13, 20, 13 };
-    RGBColor lcd_bright = {0, 0, 0 };
+    RGBColor lcd_off    = { 120, 128, 115 };
+    RGBColor lcd_dim    = { 82, 90, 82 };
+    RGBColor lcd_on     = { 33, 40, 33 };
+    RGBColor lcd_bright = { 0, 0, 0 };
 
     PanelColors panel_normal = {
         .bevel_dark_1 = { 2, 2, 2 },
@@ -345,6 +345,18 @@ bool draw(std::string const& id, Image const& image, int pos_x, int pos_y)
     if (!id.empty())
         ids.emplace_back(id, pos_x, pos_y, image.w(), image.h());
     return !id.empty() && ids_with_events.contains(id);
+}
+
+bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y)
+{
+    switch (color) {
+        case LCDColor::Off:     return draw(id, bitmap[0], pos_x, pos_y); break;
+        case LCDColor::Dim:     return draw(id, bitmap[1], pos_x, pos_y); break;
+        case LCDColor::On:      return draw(id, bitmap[2], pos_x, pos_y); break;
+        case LCDColor::Bright:  return draw(id, bitmap[3], pos_x, pos_y); break;
+        default:
+            abort();
+    }
 }
 
 //

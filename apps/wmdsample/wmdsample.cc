@@ -34,6 +34,11 @@ int main(int argc, char* argv[])
 
         wmd::draw(digits_, 34, 10);
 
+        wmd::draw(bitmap_, wmd::LCDColor::Off, 10, 35);
+        wmd::draw(bitmap_, wmd::LCDColor::Dim, 21, 35);
+        wmd::draw(bitmap_, wmd::LCDColor::On, 32, 35);
+        wmd::draw(bitmap_, wmd::LCDColor::Bright, 43, 35);
+
         wmd::render();
     }
 
