@@ -48,26 +48,34 @@ struct Theme {
     PanelColors panel_normal = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
-        .bevel_dark_3 = { 50, 54, 55 },
-        .bevel_dark_4 = { 85, 90, 85 },
+        .bevel_dark_3 = { 72, 76, 70 },
+        .bevel_dark_4 = { 124, 130, 124 },
         .bevel_light  = { 222, 222, 222 },
-        .bg           = { 120, 130, 120 },
+        .bg           = { 142, 150, 138 },
     };
     PanelColors panel_backlight = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
-        .bevel_dark_3 = { 50, 54, 55 },
-        .bevel_dark_4 = { 85, 90, 85 },
+        .bevel_dark_3 = { 110, 198, 59 },
+        .bevel_dark_4 = { 110, 198, 59 },
         .bevel_light  = { 222, 222, 222 },
         .bg           = { 110, 198, 59 },
+    };
+    PanelColors panel_warning = {
+        .bevel_dark_1 = { 2, 2, 2 },
+        .bevel_dark_2 = { 19, 19, 19 },
+        .bevel_dark_3 = { 255, 165, 0 },
+        .bevel_dark_4 = { 255, 165, 0 },
+        .bevel_light  = { 222, 222, 222 },
+        .bg           = { 255, 165, 0 },
     };
     PanelColors panel_error = {
         .bevel_dark_1 = { 2, 2, 2 },
         .bevel_dark_2 = { 19, 19, 19 },
-        .bevel_dark_3 = { 103, 0, 0 },
-        .bevel_dark_4 = { 141, 35, 32 },
+        .bevel_dark_3 = { 123, 20, 20 },
+        .bevel_dark_4 = { 181, 75, 72 },
         .bevel_light  = { 222, 222, 222 },
-        .bg           = { 170, 62, 57 },
+        .bg           = { 210, 102, 97 },
     };
 };
 
@@ -226,7 +234,14 @@ void new_frame()
 
 bool panel(int x, int y, int w, int h, Panel type)
 {
-    PanelColors const& c = type == Panel::Normal ? theme.panel_normal : (type == Panel::Backlight ? theme.panel_backlight : theme.panel_error);
+    PanelColors c;
+    switch (type) {
+        case Panel::Normal:    c = theme.panel_normal; break;
+        case Panel::Backlight: c = theme.panel_backlight; break;
+        case Panel::Warning:   c = theme.panel_warning; break;
+        case Panel::Error:     c = theme.panel_error; break;
+        default: abort();
+    }
 
     XSetForeground(dpy, gc, xcolor(c.bg));
     XFillRectangle(dpy, buffer, gc, x + 4, y + 4, (uint32_t) (w - 6), (uint32_t) (h - 6));

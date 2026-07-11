@@ -37,7 +37,7 @@ void render();
 
 void draw(Image const& image, int pos_x, int pos_y);
 
-enum class Panel { Normal, Backlight, Error };
+enum class Panel { Normal, Backlight, Warning, Error };
 bool panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
 }

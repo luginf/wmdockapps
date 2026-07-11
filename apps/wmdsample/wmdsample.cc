@@ -19,7 +19,7 @@ int main(int argc, char* argv[])
 
         wmd::new_frame();
         // wmd::draw(bg, 0, 0);
-        wmd::panel(3, 3, 58, 58);
+        wmd::panel(3, 3, 58, 58, wmd::Panel::Error);
 
         // TODO...
 
