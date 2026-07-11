@@ -5,7 +5,7 @@ static char* pixmap[] = {
 "!	c #fefefe",
 "#	c #fefefe",
 "$	c #fefefe",
-"%	c #020202",
+"%	c None",
 "&	c #fefefe",
 "'	c #fefefe",
 "(	c #fefefe",

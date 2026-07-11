@@ -14,10 +14,14 @@ struct Image {
     explicit Image(char* xpm[]);
     ~Image();
 
+    [[nodiscard]] unsigned int w() const { return w_; }
+    [[nodiscard]] unsigned int h() const { return h_; }
+
 private:
     struct priv; std::unique_ptr<priv> p;
+    unsigned int w_ = 0, h_ = 0;
 
-    friend void draw(Image const& image, int pos_x, int pos_y);
+    friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
 };
 
 //

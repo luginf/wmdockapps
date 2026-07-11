@@ -2,7 +2,7 @@
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
-#include "bg.xpm"
+#include "sun.xpm"
 #pragma GCC diagnostic pop
 
 int main(int argc, char* argv[])
@@ -11,7 +11,7 @@ int main(int argc, char* argv[])
 
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
-    wmd::Image bg(bg_xpm);
+    wmd::Image sun(pixmap);
 
     // wmd::transparency_mask(bg_xpm);
     wmd::transparency_panel(3, 3, 58, 58);
@@ -25,6 +25,8 @@ int main(int argc, char* argv[])
             backlight = !backlight;
 
         // TODO...
+        if (wmd::draw("#sun", sun, 8, 8))
+            printf("Sun!\n");
 
         wmd::render();
     }

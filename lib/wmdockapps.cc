@@ -48,7 +48,8 @@ static std::unordered_set<std::string> ids_with_events;
 constexpr unsigned long SIZE = 64;
 
 struct Image::priv {
-    Pixmap image      = None;
+    Pixmap image = None;
+    Pixmap mask  = None;
 };
 
 //
@@ -320,7 +321,6 @@ bool panel(std::string const& id, int x, int y, int w, int h, Panel type)
 
     if (!id.empty())
         ids.emplace_back(id, x, y, w, h);
-
     return !id.empty() && ids_with_events.contains(id);
 }
 
@@ -331,8 +331,16 @@ void panel(int x, int y, int w, int h, Panel type)
 
 bool draw(std::string const& id, Image const& image, int pos_x, int pos_y)
 {
-    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, SIZE, SIZE, pos_x, pos_y);
-    return false;
+    if (image.p->mask != None) {
+        XSetClipMask(dpy, gc, image.p->mask);
+        XSetClipOrigin(dpy, gc, pos_x, pos_y);
+    }
+    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, image.w(), image.h(), pos_x, pos_y);
+    XSetClipMask(dpy, gc, None);
+
+    if (!id.empty())
+        ids.emplace_back(id, pos_x, pos_y, image.w(), image.h());
+    return !id.empty() && ids_with_events.contains(id);
 }
 
 //
@@ -342,14 +350,25 @@ bool draw(std::string const& id, Image const& image, int pos_x, int pos_y)
 Image::Image(char** xpm)
     : p(std::make_unique<Image::priv>())
 {
-    XpmAttributes attr;
-    if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, nullptr, &attr) != XpmSuccess)
+    XpmAttributes attr {};
+    attr.valuemask = 0;
+    if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, &p->mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
+
+    fprintf(stderr, "Image %p: pixmap=%#lx mask=%#lx\n", (void*)this, p->image, p->mask);
+    fprintf(stderr, "Image %p: hdr='%s' c5='%s' mask=%#lx\n",
+        (void*)this, xpm[0], xpm[5], p->mask);
+
+    Window win;
+    int x, y;
+    unsigned int p1, p2;
+    XGetGeometry(dpy, p->image, &win, &x, &y, &w_, &h_, &p1, &p2);
 }
 
 Image::~Image()
 {
     XFreePixmap(dpy, p->image);
+    XFreePixmap(dpy, p->mask);
 }
 
 }
