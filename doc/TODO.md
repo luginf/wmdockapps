@@ -4,7 +4,7 @@
   - [x] Sample app
 - [ ] Drawing
   - [x] Panel
-  - [ ] Images
+  - [x] Images
   - [ ] Fonts / text
 - [ ] Theme management
 - [ ] Events
