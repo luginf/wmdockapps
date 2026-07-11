@@ -355,10 +355,6 @@ Image::Image(char** xpm)
     if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, &p->mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
 
-    fprintf(stderr, "Image %p: pixmap=%#lx mask=%#lx\n", (void*)this, p->image, p->mask);
-    fprintf(stderr, "Image %p: hdr='%s' c5='%s' mask=%#lx\n",
-        (void*)this, xpm[0], xpm[5], p->mask);
-
     Window win;
     int x, y;
     unsigned int p1, p2;
