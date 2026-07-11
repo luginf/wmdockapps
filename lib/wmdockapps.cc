@@ -370,4 +370,20 @@ Image::~Image()
     XFreePixmap(dpy, p->mask);
 }
 
+Image Image::color_image(char** xpm)
+{
+    return Image(xpm);
+}
+
+Image Image::themed_lcd_image(char** xpm)
+{
+
+    return Image(nullptr);
+}
+
+Image Image::themed_bitmap(char** xpm)
+{
+    return Image(nullptr);
+}
+
 }

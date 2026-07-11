@@ -11,7 +11,7 @@ int main(int argc, char* argv[])
 
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
-    wmd::Image sun(pixmap);
+    auto sun = wmd::Image::color_image(pixmap);
 
     // wmd::transparency_mask(bg_xpm);
     wmd::transparency_panel(3, 3, 58, 58);

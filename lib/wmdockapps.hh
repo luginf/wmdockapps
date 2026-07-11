@@ -11,18 +11,30 @@ namespace wmd {
 //
 
 struct Image {
-    explicit Image(char* xpm[]);
     ~Image();
 
     [[nodiscard]] unsigned int w() const { return w_; }
     [[nodiscard]] unsigned int h() const { return h_; }
 
+    static Image color_image(char* xpm[]);
+    static Image themed_lcd_image(char* xpm[]);
+    static Image themed_bitmap(char* xpm[]);
+
 private:
+    explicit Image(char* xpm[]);
+
     struct priv; std::unique_ptr<priv> p;
     unsigned int w_ = 0, h_ = 0;
 
     friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y);
 };
+
+/*
+struct LcdBitmap : public Image {
+    explicit LcdBitmap(char* xpm[]);
+    struct priv; std::unique_ptr<priv> p;
+};
+*/
 
 //
 // main functions
