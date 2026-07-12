@@ -15,10 +15,12 @@ int main(int argc, char* argv[])
 
     wmd::init(argc, argv, "wmdsample", "WMDSample");
 
+    /*
     auto font_large_img = wmd::Image::themed_bitmap(font_large_digits);
     auto font_large_null_img = wmd::Image::themed_bitmap(font_large_null);
     wmd::Font font_large(std::move(font_large_img), std::move(font_large_null_img),
         '0', '9', 12, 21, 10);
+        */
 
     auto sun = wmd::Image::color_image(pixmap);
     auto digits_ = wmd::Image::themed_lcd_image(digits);

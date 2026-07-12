@@ -1,6 +1,8 @@
 #ifndef WMDOCKAPPS_WMDOCKAPP_HH
 #define WMDOCKAPPS_WMDOCKAPP_HH
 
+#include <cstdint>
+
 #include <array>
 #include <memory>
 #include <vector>

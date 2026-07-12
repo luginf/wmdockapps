@@ -20,8 +20,8 @@ using namespace std::string_literals;
 
 namespace wmd {
 
+// region Variables
 //
-// variables
 //
 
 struct RGBColor { uint8_t r, g, b; };
@@ -51,8 +51,10 @@ struct Image::priv {
     Pixmap mask  = None;
 };
 
+// endregion
+
+// region Theme
 //
-// theme
 //
 
 struct PanelColors {
@@ -106,8 +108,10 @@ struct Theme {
 
 static Theme theme;
 
+// endregion
+
+// region Support functions
 //
-// support functions
 //
 
 static unsigned long xcolor(RGBColor const& c)
@@ -115,8 +119,10 @@ static unsigned long xcolor(RGBColor const& c)
     return ((uint32_t) c.r << 16) | ((uint32_t) c.g << 8) | c.b;
 }
 
+// endregion
+
+// region Initialization / Finalization
 //
-// initialization
 //
 
 void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
@@ -198,8 +204,10 @@ void finalize()
     XCloseDisplay(dpy);
 }
 
+// endregion
+
+// region Main loop
 //
-// loop
 //
 
 bool running()
@@ -252,8 +260,10 @@ void render()
     XFlush(dpy);
 }
 
+// endregion
+
+// region Immediate commands
 //
-// immediate commands
 //
 
 void transparency_mask(char* xpm[])
@@ -359,8 +369,10 @@ bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x
     }
 }
 
+// endregion
+
+// region Image
 //
-// IMAGE
 //
 
 Image::Image(char** xpm)
@@ -478,8 +490,10 @@ Bitmap Image::themed_bitmap(char** xpm_)
     };
 }
 
+// endregion
+
+// region Font
 //
-// Font
 //
 
 Font::Font(Bitmap image_, Bitmap null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
@@ -489,3 +503,5 @@ Font::Font(Bitmap image_, Bitmap null_char_, uint8_t char_start_, uint8_t char_e
       chars_per_line(chars_per_line_) {}
 
 }
+
+// endregion
