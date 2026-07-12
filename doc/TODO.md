@@ -6,9 +6,16 @@
 - [ ] Drawing
   - [x] Panel
   - [x] Images
-  - [ ] Fonts / text
+  - [x] Fonts / text
 - [ ] Theme management
+  - [ ] Themes
+  - [ ] Controls, text with custom colors
+  - [ ] Create additional fonts
 - [ ] Controls
+  - [ ] Buttons
+  - [ ] Graph (horizontal bar)
+  - [ ] Graph (vertical bar)
+  - [ ] Slider
 - [ ] Drawing (lines, colors, etc)
 - [ ] Argument parsing
 - [ ] Readme
