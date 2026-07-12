@@ -5,8 +5,6 @@
 #include "sun.xpm"
 #include "digits.xpm"
 #include "bitmap.xpm"
-#include "font_large_digits.xpm"
-#include "font_large_null.xpm"
 #pragma GCC diagnostic pop
 
 int main(int argc, char* argv[])
@@ -14,8 +12,6 @@ int main(int argc, char* argv[])
     bool backlight = false;
 
     wmd::init(argc, argv, "wmdsample", "WMDSample");
-
-    wmd::Font font_large(font_large_digits, font_large_null, '0', 12);
 
     auto sun = wmd::Image::color_image(pixmap);
     auto digits_ = wmd::Image::themed_lcd_image(digits);
@@ -35,7 +31,7 @@ int main(int argc, char* argv[])
         // if (wmd::draw("#sun", sun, 8, 8, 12))
         //     printf("Sun!\n");
 
-        wmd::text(font_large, wmd::LCDColor::On, 10, 12, "19a3");
+        wmd::text(wmd::font::medium(), wmd::LCDColor::On, 10, 12, "HELLO");
 
         /*
         wmd::draw(digits_, 34, 10);

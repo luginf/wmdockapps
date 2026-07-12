@@ -5,6 +5,7 @@
 
 #include <array>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace wmd {
@@ -47,13 +48,20 @@ using Bitmap = std::array<Image, 4>;
 
 struct Font {
     Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_);
+    Font(XPM bitmap_, uint8_t char_start_, size_t char_w_) : Font(bitmap_, nullptr, char_start_, char_w_) {}
 
-    Bitmap bitmap, null_char;
+    Bitmap bitmap;
+    std::unique_ptr<Bitmap> null_char;
     uint8_t char_start, char_end;
     size_t char_w, char_h;
+
+    friend Image::~Image();
 };
 
-Font font_large_digits();
+namespace font {
+    Font const& large_digits();
+    Font const& medium();
+}
 
 //
 // main functions

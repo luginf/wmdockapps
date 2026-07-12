@@ -4,6 +4,7 @@
 #include <cstring>
 #include <cstdint>
 
+#include <memory>
 #include <ranges>
 #include <string>
 #include <stdexcept>
@@ -18,6 +19,13 @@ using namespace std::string_literals;
 #include <X11/Xutil.h>
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wwrite-strings"
+#include "xpm/font_large_digits.xpm"
+#include "xpm/font_large_null.xpm"
+#include "xpm/font_medium.xpm"
+#pragma GCC diagnostic pop
 
 namespace wmd {
 
@@ -128,8 +136,10 @@ static unsigned long xcolor(RGBColor const& c)
 
 void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
 {
-    strncpy(instance_name, instance_name_, strlen(instance_name));
-    strncpy(class_name, class_name_, strlen(class_name));
+    strncpy(instance_name, instance_name_, sizeof(instance_name) - 1);
+    instance_name[sizeof(instance_name) - 1] = '\0';
+    strncpy(class_name, class_name_, sizeof(class_name) - 1);
+    class_name[sizeof(class_name) - 1] = '\0';
 
     // detect things
     if ((dpy = XOpenDisplay(nullptr)) == nullptr)
@@ -385,7 +395,8 @@ void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fm
     // draw chars
     const char* c = buf;
     while (*c) {
-        draw(font.null_char, LCDColor::Off, pos_x, pos_y);
+        if (font.null_char)
+            draw(*font.null_char, LCDColor::Off, pos_x, pos_y);
 
         size_t char_x = ((size_t) *c - font.char_start) * font.char_w;
         if (char_x < font.bitmap[0].w())
@@ -422,8 +433,10 @@ Image& Image::operator=(Image&&) noexcept = default;
 
 Image::~Image()
 {
-    XFreePixmap(dpy, p->image);
-    XFreePixmap(dpy, p->mask);
+    if (p) {
+        XFreePixmap(dpy, p->image);
+        XFreePixmap(dpy, p->mask);
+    }
 }
 
 Image Image::color_image(XPM xpm)
@@ -520,19 +533,38 @@ Bitmap Image::themed_bitmap(XPM xpm_)
 
 // endregion
 
-// region Font
+// region Fonts
 //
 //
 
 Font::Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_)
-    :bitmap(Image::themed_bitmap(bitmap_)), null_char(Image::themed_bitmap(null_char_)),
-     char_start(char_start_),
-     char_w(char_w_)
+    : bitmap(Image::themed_bitmap(bitmap_)),
+      char_start(char_start_),
+      char_w(char_w_)
 {
+    if (null_char_)
+        null_char = std::make_unique<Bitmap>(Image::themed_bitmap(null_char_));
+
     if (bitmap[0].w() % char_w_)
         throw std::logic_error("Bitmap width needs to be divisible by the number of characters");
     char_end = (uint8_t) (bitmap[0].w() / char_w_);
     char_h = bitmap[0].h();
+}
+
+namespace font {
+
+Font const& large_digits()
+{
+    static wmd::Font f(font_large_digits, font_large_null, '0', 12);
+    return f;
+}
+
+Font const& medium()
+{
+    static wmd::Font f(font_medium, '0', 6);
+    return f;
+}
+
 }
 
 // endregion
