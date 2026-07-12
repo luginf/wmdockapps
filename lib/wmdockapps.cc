@@ -1,5 +1,6 @@
 #include "wmdockapps.hh"
 
+#include <cstdarg>
 #include <cstring>
 #include <cstdint>
 
@@ -266,7 +267,7 @@ void render()
 //
 //
 
-void transparency_mask(char* xpm[])
+void transparency_mask(XPM xpm)
 {
     if (clip_mask != None)
         XFreePixmap(dpy, clip_mask);
@@ -343,13 +344,13 @@ void panel(int x, int y, int w, int h, Panel type)
     panel("", x, y, w, h, type);
 }
 
-bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int w, int h)
+bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     if (image.p->mask != None) {
         XSetClipMask(dpy, gc, image.p->mask);
-        XSetClipOrigin(dpy, gc, pos_x, pos_y);
+        XSetClipOrigin(dpy, gc, pos_x - src_x, pos_y - src_y);
     }
-    XCopyArea(dpy, image.p->image, buffer, gc, 0, 0, w ? (unsigned) w : image.w(), h ? (unsigned) h : image.h(), pos_x, pos_y);
+    XCopyArea(dpy, image.p->image, buffer, gc, src_x, src_y, w ? (unsigned) w : (image.w() - src_x), h ? (unsigned) h : (image.h() - src_y), pos_x, pos_y);
     XSetClipMask(dpy, gc, None);
 
     if (!id.empty())
@@ -357,16 +358,43 @@ bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int w
     return !id.empty() && ids_with_events.contains(id);
 }
 
-bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int w, int h)
+bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     switch (color) {
-        case LCDColor::Off:     return draw(id, bitmap[0], pos_x, pos_y, w, h); break;
-        case LCDColor::Dim:     return draw(id, bitmap[1], pos_x, pos_y, w, h); break;
-        case LCDColor::On:      return draw(id, bitmap[2], pos_x, pos_y, w, h); break;
-        case LCDColor::Bright:  return draw(id, bitmap[3], pos_x, pos_y, w, h); break;
+        case LCDColor::Off:     return draw(id, bitmap[0], pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::Dim:     return draw(id, bitmap[1], pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::On:      return draw(id, bitmap[2], pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::Bright:  return draw(id, bitmap[3], pos_x, pos_y, src_x, src_y, w, h); break;
         default:
             abort();
     }
+}
+
+void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fmt, ...)
+{
+    // build string
+    va_list ap, ap2;
+    va_start(ap, fmt);
+    va_copy(ap2, ap);
+    char* buf = (char *) malloc((size_t) vsnprintf(nullptr, 0, fmt, ap) + 1);
+    va_end(ap);
+
+    vsprintf(buf, fmt, ap2);
+    va_end(ap2);
+
+    // draw chars
+    const char* c = buf;
+    while (*c) {
+        draw(font.null_char, LCDColor::Off, pos_x, pos_y);
+
+        size_t char_x = ((size_t) *c - font.char_start) * font.char_w;
+        if (char_x < font.bitmap[0].w())
+            draw(font.bitmap, color, pos_x, pos_y, char_x, 0, font.char_w, font.char_h);
+        pos_x += (int) font.char_w;
+        ++c;
+    }
+
+    free(buf);
 }
 
 // endregion
@@ -375,7 +403,7 @@ bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x
 //
 //
 
-Image::Image(char** xpm)
+Image::Image(XPM xpm)
     : p(std::make_unique<Image::priv>())
 {
     XpmAttributes attr {};
@@ -398,12 +426,12 @@ Image::~Image()
     XFreePixmap(dpy, p->mask);
 }
 
-Image Image::color_image(char** xpm)
+Image Image::color_image(XPM xpm)
 {
     return Image(xpm);
 }
 
-Image Image::themed_lcd_image(char** xpm)
+Image Image::themed_lcd_image(XPM xpm)
 {
     unsigned int w, h, p, n_colors;
     sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p);
@@ -445,9 +473,9 @@ Image Image::themed_lcd_image(char** xpm)
     return image;
 }
 
-Bitmap Image::themed_bitmap(char** xpm_)
+Bitmap Image::themed_bitmap(XPM xpm_)
 {
-    auto bitmap = [](char** xpm, RGBColor const& fg) -> Image {
+    auto bitmap = [](XPM xpm, RGBColor const& fg) -> Image {
 
         unsigned int w, h, p, n_colors;
         sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p);
@@ -496,12 +524,17 @@ Bitmap Image::themed_bitmap(char** xpm_)
 //
 //
 
-Font::Font(Bitmap image_, Bitmap null_char_, uint8_t char_start_, uint8_t char_end_, int char_w_, int char_h_, int chars_per_line_)
-    : image(std::move(image_)), null_char(std::move(null_char_)),
-      char_start(char_start_), char_end(char_end_),
-      char_w(char_w_), char_h(char_h_),
-      chars_per_line(chars_per_line_) {}
-
+Font::Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_)
+    :bitmap(Image::themed_bitmap(bitmap_)), null_char(Image::themed_bitmap(null_char_)),
+     char_start(char_start_),
+     char_w(char_w_)
+{
+    if (bitmap[0].w() % char_w_)
+        throw std::logic_error("Bitmap width needs to be divisible by the number of characters");
+    char_end = (uint8_t) (bitmap[0].w() / char_w_);
+    char_h = bitmap[0].h();
 }
 
 // endregion
+
+}

@@ -4,8 +4,8 @@
 -Wshadow
 -Wcast-qual
 -Wcast-align
--Wconversion
--Wsign-conversion
+-Wno-conversion
+-Wno-sign-conversion
 -Wdouble-promotion
 -Wformat=2
 -Wformat-security
