@@ -36,10 +36,11 @@ struct Image {
 private:
     explicit Image(XPM xpm);
 
-    struct priv; std::unique_ptr<priv> p;
     unsigned int w_ = 0, h_ = 0;
 
     friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h);
+
+    PIMPL
 };
 
 using Bitmap = std::array<Image, 4>;
@@ -86,7 +87,7 @@ public:
 private:
     Frame();
 
-    PIMPL
+    friend class WMDockApp;
 };
 
 class WMDockApp {

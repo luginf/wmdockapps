@@ -24,5 +24,6 @@ int main(int argc, char* argv[])
             backlight = !backlight;
 
         frame.text(app.font_medium(), wmd::LCDColor::On, 10, 12, "HELLO");
+        frame.draw(sun, 10, 30);
     }
 }

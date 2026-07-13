@@ -1,5 +1,5 @@
 /* XPM */
-static char* font_large_digits[] = {
+static char* xpm_font_large_digits[] = {
 "120 21 2 1",
 "'	c #8e968a",
 "!	c #020202",

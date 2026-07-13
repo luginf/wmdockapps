@@ -29,42 +29,11 @@ using namespace std::string_literals;
 
 namespace wmd {
 
-// region Variables
+// region Theme
 //
 //
 
 struct RGBColor { uint8_t r, g, b; };
-
-static Display* dpy;
-static Window   root, app_win, icon_win;
-static GC       gc;
-static Atom     delete_window;
-static Pixmap   buffer = None;
-static Pixmap   clip_mask = None;
-static bool     running_ = true;
-
-static char     instance_name[256];
-static char     class_name[256];
-
-struct WidgetRect {
-    std::string id;
-    int x, y, w, h;
-};
-static std::vector<WidgetRect> ids;
-static std::unordered_set<std::string> ids_with_events;
-
-constexpr unsigned long SIZE = 64;
-
-struct Image::priv {
-    Pixmap image = None;
-    Pixmap mask  = None;
-};
-
-// endregion
-
-// region Theme
-//
-//
 
 struct PanelColors {
     RGBColor bevel_dark_1;
@@ -119,191 +88,190 @@ static Theme theme;
 
 // endregion
 
-// region Support functions
+// region WMDockApp
 //
 //
 
-static unsigned long xcolor(RGBColor const& c)
+struct WMDockApp::priv {
+    Display* dpy;
+    Window   root, app_win, icon_win;
+    GC       gc;
+    Atom     delete_window;
+    Pixmap   buffer = None;
+    Pixmap   clip_mask = None;
+    bool     running = true;
+    size_t   size = 64;
+
+    char     instance_name[256];
+    char     class_name[256];
+
+    std::unique_ptr<wmd::Font> font_large_digits;
+    std::unique_ptr<wmd::Font> font_medium;
+};
+
+WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char const* class_name_)
 {
-    return ((uint32_t) c.r << 16) | ((uint32_t) c.g << 8) | c.b;
-}
-
-// endregion
-
-// region Initialization / Finalization
-//
-//
-
-void init(int argc, char** argv, const char* instance_name_, const char* class_name_)
-{
-    strncpy(instance_name, instance_name_, sizeof(instance_name) - 1);
-    instance_name[sizeof(instance_name) - 1] = '\0';
-    strncpy(class_name, class_name_, sizeof(class_name) - 1);
-    class_name[sizeof(class_name) - 1] = '\0';
+    strncpy(p->instance_name, instance_name_, sizeof(p->instance_name) - 1);
+    p->instance_name[sizeof(p->instance_name) - 1] = '\0';
+    strncpy(p->class_name, class_name_, sizeof(p->class_name) - 1);
+    p->class_name[sizeof(p->class_name) - 1] = '\0';
 
     // detect things
-    if ((dpy = XOpenDisplay(nullptr)) == nullptr)
+    if ((p->dpy = XOpenDisplay(nullptr)) == nullptr)
         throw std::runtime_error("Unable to open display "s + XDisplayName(nullptr));
-    root = RootWindow(dpy, DefaultScreen(dpy));
+    p->root = RootWindow(p->dpy, DefaultScreen(p->dpy));
 
     // create windows
-    app_win = XCreateSimpleWindow(dpy, root, 1, 1, SIZE, SIZE, 0, 0, 0);
-    icon_win = XCreateSimpleWindow(dpy, app_win, 0, 0, SIZE, SIZE, 0, 0, 0);
+    p->app_win = XCreateSimpleWindow(p->dpy, p->root, 1, 1, p->size, p->size, 0, 0, 0);
+    p->icon_win = XCreateSimpleWindow(p->dpy, p->app_win, 0, 0, p->size, p->size, 0, 0, 0);
 
     // class hint
     XClassHint class_hint;
-    class_hint.res_name =  instance_name;
-    class_hint.res_class = class_name;
-    XSetClassHint(dpy, app_win, &class_hint);
+    class_hint.res_name =  p->instance_name;
+    class_hint.res_class = p->class_name;
+    XSetClassHint(p->dpy, p->app_win, &class_hint);
 
     // delete atom
-    delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
-    XSetWMProtocols(dpy, app_win, &delete_window, 1);
-    XSetWMProtocols(dpy, icon_win, &delete_window, 1);
+    p->delete_window = XInternAtom(p->dpy, "WM_DELETE_WINDOW", False);
+    XSetWMProtocols(p->dpy, p->app_win, &p->delete_window, 1);
+    XSetWMProtocols(p->dpy, p->icon_win, &p->delete_window, 1);
 
     // Set windowname
-    XStoreName(dpy, app_win, instance_name);
-    XSetIconName(dpy, app_win, class_name);
+    XStoreName(p->dpy, p->app_win, p->instance_name);
+    XSetIconName(p->dpy, p->app_win, p->class_name);
 
     // set size hints
     XSizeHints size_hints;
     size_hints.x = 0;
     size_hints.y = 0;
-    size_hints.min_width = (int) SIZE;
-    size_hints.min_height = (int) SIZE;
-    size_hints.max_width = (int) SIZE;
-    size_hints.max_height = (int) SIZE;
-    size_hints.base_width = (int) SIZE;
-    size_hints.base_height = (int) SIZE;
+    size_hints.min_width = (int) p->size;
+    size_hints.min_height = (int) p->size;
+    size_hints.max_width = (int) p->size;
+    size_hints.max_height = (int) p->size;
+    size_hints.base_width = (int) p->size;
+    size_hints.base_height = (int) p->size;
     size_hints.flags = USPosition | PMinSize | PMaxSize | PBaseSize;
-    XSetWMNormalHints(dpy, app_win, &size_hints);
+    XSetWMNormalHints(p->dpy, p->app_win, &size_hints);
 
     // set wmhints
     XWMHints wm_hints;
     wm_hints.initial_state = WithdrawnState;
-    wm_hints.icon_window = icon_win;
+    wm_hints.icon_window = p->icon_win;
     wm_hints.icon_x = 0;
     wm_hints.icon_y = 0;
-    wm_hints.window_group = app_win;
+    wm_hints.window_group = p->app_win;
     wm_hints.flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint;
-    XSetWMHints(dpy, app_win, &wm_hints);
+    XSetWMHints(p->dpy, p->app_win, &wm_hints);
 
     // Set command
-    XSetCommand(dpy, app_win, argv, argc);
+    XSetCommand(p->dpy, p->app_win, argv, argc);
 
     // capture events
-    XSelectInput(dpy, icon_win, ButtonPressMask);
+    XSelectInput(p->dpy, p->icon_win, ButtonPressMask);
 
     // map windows
-    XMapWindow(dpy, icon_win);
-    XMapWindow(dpy, app_win);
-    XSync(dpy, False);
+    XMapWindow(p->dpy, p->icon_win);
+    XMapWindow(p->dpy, p->app_win);
+    XSync(p->dpy, False);
 
     // create GC
     unsigned long gcm = GCGraphicsExposures;
     XGCValues gcv;
     gcv.graphics_exposures = false;
-    gc = XCreateGC(dpy, root, gcm, &gcv);
+    p->gc = XCreateGC(p->dpy, p->root, gcm, &gcv);
 
     // buffer pixmap
-    buffer = XCreatePixmap(dpy, root, SIZE, SIZE, (unsigned int) DefaultDepth(dpy, DefaultScreen(dpy)));
+    p->buffer = XCreatePixmap(p->dpy, p->root, p->size, p->size, (unsigned int) DefaultDepth(p->dpy, DefaultScreen(p->dpy)));
+
+    // create fonts
+    p->font_large_digits = std::make_unique<Font>(xpm_font_large_digits, xpm_font_large_null, '0', 12);
+    p->font_medium = std::make_unique<Font>(xpm_font_medium, '0', 6);
 }
 
-void finalize()
+WMDockApp::~WMDockApp()
 {
-    XFreePixmap(dpy, clip_mask);
-    XCloseDisplay(dpy);
+    p->font_large_digits.reset();
+    p->font_medium.reset();
+
+    if (p->clip_mask != None)
+        XFreePixmap(p->dpy, p->clip_mask);
+    XFreePixmap(p->dpy, p->buffer);
+
+    XCloseDisplay(p->dpy);
 }
 
-// endregion
-
-// region Main loop
-//
-//
-
-bool running()
+Image const& WMDockApp::create_color_image(XPM xpm)
 {
-    return running_;
+    // TODO
 }
 
-void do_events(size_t max_wait_ms)
+Image const& WMDockApp::create_themed_image(XPM xpm)
 {
-    ids_with_events.clear();
-
-    XEvent e;
-    bool has_events = XPending(dpy);
-    if (has_events) {
-        while (XPending(dpy)) {
-            XNextEvent(dpy, &e);
-
-            switch (e.type) {
-                case ButtonPress:
-                    if (e.xbutton.button == Button1) {
-                        for (auto const& w : std::ranges::reverse_view(ids)) {
-                            if (e.xbutton.x >= w.x && e.xbutton.x < w.x + w.w && e.xbutton.y >= w.y && e.xbutton.y < w.y + w.h) {
-                                ids_with_events.emplace(w.id);
-                                break;
-                            }
-                        }
-                    }
-                    break;
-                case ClientMessage:
-                    if ((Atom) e.xclient.data.l[0] == delete_window)
-                        running_ = false;
-                    break;
-                default: break;
-            }
-        }
-
-    } else {
-        std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_ms));
-    }
+    // TODO
 }
 
-void new_frame()
+Bitmap const& WMDockApp::create_bitmap(XPM xpm)
 {
-    ids.clear();
+    // TODO
 }
 
-void render()
+void WMDockApp::set_transparency_mask(XPM xpm)
 {
-    XCopyArea(dpy, buffer, icon_win, gc, 0, 0, SIZE, SIZE, 0, 0);
-    XFlush(dpy);
-}
-
-// endregion
-
-// region Immediate commands
-//
-//
-
-void transparency_mask(XPM xpm)
-{
-    if (clip_mask != None)
-        XFreePixmap(dpy, clip_mask);
+    if (p->clip_mask != None)
+        XFreePixmap(p->dpy, p->clip_mask);
 
     XpmAttributes attr;
     Pixmap pixmap;
-    if (XpmCreatePixmapFromData(dpy, root, xpm, &pixmap, &clip_mask, &attr) != XpmSuccess)
+    if (XpmCreatePixmapFromData(p->dpy, p->root, xpm, &pixmap, &p->clip_mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
-    XShapeCombineMask(dpy, icon_win, ShapeBounding, 0, 0, clip_mask, ShapeSet);
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
+
 }
 
-void transparency_panel(int x, int y, int w, int h)
+void WMDockApp::set_transparency_panel(int x, int y, int w, int h)
 {
     // create empty transparency mask
-    clip_mask = XCreatePixmap(dpy, root, (unsigned) w, (unsigned) h, 1);
+    p->clip_mask = XCreatePixmap(p->dpy, p->root, (unsigned) w, (unsigned) h, 1);
     XGCValues gcvt;
     gcvt.foreground = 0;   // transparent
-    GC gct = XCreateGC(dpy, clip_mask, GCForeground, &gcvt);
-    XSetForeground(dpy, gct, 1);
-    XFillRectangle(dpy, clip_mask, gct, 0, 1, (unsigned) w, (unsigned) h-1);
-    XFillRectangle(dpy, clip_mask, gct, 1, 0, (unsigned) w-1, (unsigned) h);
-    XShapeCombineMask(dpy, icon_win, ShapeBounding, x, y, clip_mask, ShapeSet);
-    XFreeGC(dpy, gct);
+    GC gct = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
+    XSetForeground(p->dpy, gct, 1);
+    XFillRectangle(p->dpy, p->clip_mask, gct, 0, 1, (unsigned) w, (unsigned) h-1);
+    XFillRectangle(p->dpy, p->clip_mask, gct, 1, 0, (unsigned) w-1, (unsigned) h);
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, x, y, p->clip_mask, ShapeSet);
+    XFreeGC(p->dpy, gct);
 }
 
-bool panel(std::string const& id, int x, int y, int w, int h, Panel type)
+Frame WMDockApp::next_frame()
+{
+    return {};
+}
+
+Font const& WMDockApp::font_large_digits() const { return *p->font_large_digits; }
+Font const& WMDockApp::font_medium() const { return *p->font_medium; }
+
+// endregion
+
+// region Frame
+//
+//
+
+Frame::Frame()
+{
+
+}
+
+Frame::operator bool() const
+{
+    return false;
+}
+
+void Frame::render()
+{
+
+}
+
+bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
 {
     PanelColors c;
     switch (type) {
@@ -349,63 +317,36 @@ bool panel(std::string const& id, int x, int y, int w, int h, Panel type)
     return !id.empty() && ids_with_events.contains(id);
 }
 
-void panel(int x, int y, int w, int h, Panel type)
+void Frame::panel(int x, int y, int w, int h, Panel type)
 {
-    panel("", x, y, w, h, type);
+
 }
 
-bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+bool Frame::draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    if (image.p->mask != None) {
-        XSetClipMask(dpy, gc, image.p->mask);
-        XSetClipOrigin(dpy, gc, pos_x - src_x, pos_y - src_y);
-    }
-    XCopyArea(dpy, image.p->image, buffer, gc, src_x, src_y, w ? (unsigned) w : (image.w() - src_x), h ? (unsigned) h : (image.h() - src_y), pos_x, pos_y);
-    XSetClipMask(dpy, gc, None);
-
-    if (!id.empty())
-        ids.emplace_back(id, pos_x, pos_y, image.w(), image.h());
-    return !id.empty() && ids_with_events.contains(id);
+    return false;
 }
 
-bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+bool
+Frame::draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y,
+    int w, int h)
 {
-    switch (color) {
-        case LCDColor::Off:     return draw(id, bitmap[0], pos_x, pos_y, src_x, src_y, w, h); break;
-        case LCDColor::Dim:     return draw(id, bitmap[1], pos_x, pos_y, src_x, src_y, w, h); break;
-        case LCDColor::On:      return draw(id, bitmap[2], pos_x, pos_y, src_x, src_y, w, h); break;
-        case LCDColor::Bright:  return draw(id, bitmap[3], pos_x, pos_y, src_x, src_y, w, h); break;
-        default:
-            abort();
-    }
+    return false;
 }
 
-void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fmt, ...)
+void Frame::draw(Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    // build string
-    va_list ap, ap2;
-    va_start(ap, fmt);
-    va_copy(ap2, ap);
-    char* buf = (char *) malloc((size_t) vsnprintf(nullptr, 0, fmt, ap) + 1);
-    va_end(ap);
 
-    vsprintf(buf, fmt, ap2);
-    va_end(ap2);
+}
 
-    // draw chars
-    const char* c = buf;
-    while (*c) {
-        if (font.null_char)
-            draw(*font.null_char, LCDColor::Off, pos_x, pos_y);
+void Frame::draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+{
 
-        size_t char_x = ((size_t) *c - font.char_start) * font.char_w;
-        if (char_x < font.bitmap[0].w())
-            draw(font.bitmap, color, pos_x, pos_y, char_x, 0, font.char_w, font.char_h);
-        pos_x += (int) font.char_w;
-        ++c;
-    }
+}
 
-    free(buf);
+void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, char const* fmt, ...)
+{
+
 }
 
 // endregion
@@ -414,9 +355,17 @@ void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fm
 //
 //
 
+struct Image::priv {
+    Display* dpy;
+    Pixmap image = None;
+    Pixmap mask  = None;
+};
+
 Image::Image(XPM xpm)
     : p(std::make_unique<Image::priv>())
 {
+    auto root = RootWindow(p->dpy, DefaultScreen(p->dpy));
+
     XpmAttributes attr {};
     attr.valuemask = 0;
     if (XpmCreatePixmapFromData(dpy, root, xpm, &p->image, &p->mask, &attr) != XpmSuccess)
@@ -549,22 +498,6 @@ Font::Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_)
         throw std::logic_error("Bitmap width needs to be divisible by the number of characters");
     char_end = (uint8_t) (bitmap[0].w() / char_w_);
     char_h = bitmap[0].h();
-}
-
-namespace font {
-
-Font const& large_digits()
-{
-    static wmd::Font f(font_large_digits, font_large_null, '0', 12);
-    return f;
-}
-
-Font const& medium()
-{
-    static wmd::Font f(font_medium, '0', 6);
-    return f;
-}
-
 }
 
 // endregion
