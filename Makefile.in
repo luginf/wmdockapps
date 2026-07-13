@@ -8,7 +8,7 @@ ifdef DEBUG
   LDFLAGS += ${SANITIZER}
 endif
 
-all: libwmdockapps.a wmdsample
+all: libwmdockapps.a wmdclock
 
 libwmdockapps.a: lib/wmdockapps.o
 	ar rcs $@ $^
@@ -16,5 +16,7 @@ libwmdockapps.a: lib/wmdockapps.o
 wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
 	$(CXX) -o $@ $^ ${LDFLAGS}
 
+wmdclock: apps/wmdclock/wmdclock.o libwmdockapps.a
+	$(CXX) -o $@ $^ ${LDFLAGS}
 clean:
-	rm -f libwmdockapps.a wmdsample lib/*.o apps/wmdsample/*.o
+	rm -f libwmdockapps.a wmdsample lib/*.o apps/**/*.o

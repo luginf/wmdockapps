@@ -1,16 +1,19 @@
 /* XPM */
 static char *xpm_font_medium[] = {
 /* columns rows colors chars-per-pixel */
-"252 8 2 1",
-"  c #8e968a",
-"X c #020202",
+"258 8 5 1",
+"   c #8E968A",
+".	c #788073",
+":	c #525A52",
+"x	c #212821",
+"!	c #000000",
 /* pixels */
-" XXX    X    XXX  XXXXX   XX  XXXXX  XXX  XXXXX  XXX   XXX                                             XXX  XXX    XXX  XXX   XXXXX XXXXX  XXX  X   X  XXX    XXX X   X X     X   X X   X  XXX  XXXX   XXX  XXXX   XXX  XXXXX X   X X   X X   X X   X X   X XXXXX ",
-"X   X  XX   X   X     X  X X  X     X   X     X X   X X   X                                           X   X X  X  X   X X  X  X     X     X   X X   X   X       X X  X  X     XX XX XX  X X   X X   X X   X X   X X   X   X   X   X X   X X   X X   X X   X     X ",
-"X  XX X X       X    X   X X  XXXX  X        X  X   X X   X                                           X   X X  X  X     X   X X     X     X     X   X   X       X X X   X     X X X XX  X X   X X   X X   X X   X X       X   X   X X   X X   X  X X  X   X    X  ",
-"X X X   X      X    XX  X  X  X   X XXXX     X   XXX   XXXX                                           XXXXX XXXX  X     X   X XXXX  XXXX  X  XX XXXXX   X       X XX    X     X X X X X X X   X XXXX  X   X XXXX   XXX    X   X   X  X X  X X X   X    XXX    X   ",
-"XX  X   X     X       X XXXXX     X X   X   X   X   X     X                                           X   X X   X X     X   X X     X     X   X X   X   X       X X X   X     X   X X  XX X   X X     X   X X X       X   X   X   X  X X  X X X  X X    X    X    ",
-"X   X   X    X    X   X    X  X   X X   X   X   X   X X   X                                           X   X X   X X   X X  X  X     X     X   X X   X   X   X   X X  X  X     X   X X  XX X   X X     X X X X  X  X   X   X   X   X   X   XX XX X   X   X   X     ",
-" XXX   XXX  XXXXX  XXX     X   XXX   XXX   X     XXX   XXX                                            X   X XXXX   XXX  XXX   XXXXX X      XXX  X   X  XXX   XXX  X   X XXXXX X   X X   X  XXX  X      XXX  X   X  XXX    X    XXX    X   X   X X   X   X   XXXXX ",
+" xxx    x    xxx  xxxxx   xx  xxxxx  xxx  xxxxx  xxx   xxx                                             xxx  xxx    xxx  xxx   xxxxx xxxxx  xxx  x   x  xxx    xxx x   x x     x   x x   x  xxx  xxxx   xxx  xxxx   xxx  xxxxx x   x x   x x   x x   x x   x xxxxx ",
+"x   x  xx   x   x     x  x x  x     x   x     x x   x x   x                                           x   x x  x  x   x x  x  x     x     x   x x   x   x       x x  x  x     xx xx xx  x x   x x   x x   x x   x x   x   x   x   x x   x x   x x   x x   x     x ",
+"x  xx x x       x    x   x x  xxxx  x        x  x   x x   x                                           x   x x  x  x     x   x x     x     x     x   x   x       x x x   x     x x x xx  x x   x x   x x   x x   x x       x   x   x x   x x   x  x x  x   x    x  ",
+"x x x   x      x    xx  x  x  x   x xxxx     x   xxx   xxxx                                           xxxxx xxxx  x     x   x xxxx  xxxx  x  xx xxxxx   x       x xx    x     x x x x x x x   x xxxx  x   x xxxx   xxx    x   x   x  x x  x x x   x    xxx    x   ",
+"xx  x   x     x       x xxxxx     x x   x   x   x   x     x                                           x   x x   x x     x   x x     x     x   x x   x   x       x x x   x     x   x x  xx x   x x     x   x x x       x   x   x   x  x x  x x x  x x    x    x    ",
+"x   x   x    x    x   x    x  x   x x   x   x   x   x x   x                                           x   x x   x x   x x  x  x     x     x   x x   x   x   x   x x  x  x     x   x x  xx x   x x     x x x x  x  x   x   x   x   x   x   xx xx x   x   x   x     ",
+" xxx   xxx  xxxxx  xxx     x   xxx   xxx   x     xxx   xxx                                            x   x xxxx   xxx  xxx   xxxxx x      xxx  x   x  xxx   xxx  x   x xxxxx x   x x   x  xxx  x      xxx  x   x  xxx    x    xxx    x   x   x x   x   x   xxxxx ",
 "                                                                                                                                                                                                                                                                  "
 };

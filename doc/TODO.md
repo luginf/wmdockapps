@@ -7,6 +7,7 @@
   - [x] Panel
   - [x] Images
   - [x] Fonts / text
+    - [x] Load font as a themed image, and not as image
 - [ ] Theme management
   - [ ] Themes
   - [ ] Controls, text with custom colors

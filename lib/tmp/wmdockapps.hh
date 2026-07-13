@@ -47,8 +47,8 @@ using Bitmap = std::array<Image, 4>;
 //
 
 struct Font {
-    Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_);
-    Font(XPM bitmap_, uint8_t char_start_, size_t char_w_) : Font(bitmap_, nullptr, char_start_, char_w_) {}
+    Font(XPM image, XPM null_char, uint8_t char_start_, size_t char_w_);
+    Font(XPM image, uint8_t char_start_, size_t char_w_) : Font(image, nullptr, char_start_, char_w_) {}
 
     Bitmap bitmap;
     std::unique_ptr<Bitmap> null_char;
