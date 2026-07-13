@@ -460,6 +460,7 @@ Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
         std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_in_ms));
     }
 
+    ids.clear();
 }
 
 Frame::operator bool() const
@@ -469,7 +470,9 @@ Frame::operator bool() const
 
 void Frame::render()
 {
-
+    auto X = p->app->p.get();
+    XCopyArea(X->dpy, X->buffer, X->icon_win, X->gc, 0, 0, X->size, X->size, 0, 0);
+    XFlush(X->dpy);
 }
 
 bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
@@ -518,8 +521,8 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
     XDrawPoint(dpy, buffer, gc, x+w-2, y+h-2);
 
     if (!id.empty())
-        p->ids.emplace_back(id, x, y, w, h);
-    return !id.empty() && p->app->p->ids_with_events.contains(id);
+        p->app->p->ids.emplace_back(id, x, y, w, h);
+    return !id.empty() && p->ids_with_events.contains(id);
 }
 
 void Frame::panel(int x, int y, int w, int h, Panel type)
