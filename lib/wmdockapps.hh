@@ -108,6 +108,9 @@ public:
     Font const& font_medium() const;
 
 PIMPL
+    friend Image;
+    friend Font;
+    friend Frame;
 };
 
 }
