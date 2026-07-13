@@ -3,57 +3,21 @@
 
 #include <cstdint>
 
-#include <array>
 #include <memory>
-#include <optional>
+#include <string>
 #include <vector>
 
 #define PIMPL private: struct priv; std::unique_ptr<priv> p;
-#define NON_COPYABLE(klass) public: klass(klass const&) noexcept = delete; klass& operator=(klass const&) noexcept = delete;
+#define NON_COPYABLE(klass) public: klass(klass const&) = delete; klass& operator=(klass const&) = delete;
 #define DEFAULT_MOVEABLE(klass) public: klass(klass&&) noexcept = default; klass& operator=(klass&&) noexcept = default;
 
 namespace wmd {
 
-//
-// Image
-//
-
 using XPM = char**;
 
-struct Image {
-    ~Image();
-
-    NON_COPYABLE(Image)
-    DEFAULT_MOVEABLE(Image)
-
-    [[nodiscard]] unsigned int w() const;
-    [[nodiscard]] unsigned int h() const;
-
-    PIMPL
-private:
-    Image(class WMDockApp const* app, XPM xpm);
-    friend class WMDockApp;
-};
-
-using Bitmap = std::array<Image, 4>;
-
-//
-// Font
-//
-
-struct Font {
-private:
-    Font(class WMDockApp* app, XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_);
-    Font(class WMDockApp* app, XPM bitmap_, uint8_t char_start_, size_t char_w_);
-
-    Bitmap const& bitmap;
-    Bitmap const& null_char;
-    uint8_t       char_start;
-    size_t        char_w, char_h;
-    bool          has_null_char;
-
-    friend class WMDockApp;
-};
+struct Image;
+struct Bitmap;
+struct Font;
 
 //
 // main functions
@@ -64,7 +28,10 @@ enum class LCDColor { Off, Dim, On, Bright };
 
 class Frame {
 public:
-    explicit operator bool() const;
+    NON_COPYABLE(Frame)
+    DEFAULT_MOVEABLE(Frame)
+
+    explicit operator bool() const;  // return false if the application should quit
 
     void render();
 
@@ -76,12 +43,13 @@ public:
     void draw(Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
-    void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fmt, ...);
+    void text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text);
 
 private:
-    Frame();
-
+    explicit Frame(class WMDockApp* app, size_t max_wait_in_ms);
     friend class WMDockApp;
+
+    PIMPL
 };
 
 class WMDockApp {
@@ -89,22 +57,27 @@ public:
     WMDockApp(int argc, char* argv[], const char* instance_name, const char* class_name);
     ~WMDockApp();
 
-    Image const& create_color_image(XPM xpm);
-    Image const& create_themed_image(XPM xpm);
-    Bitmap const& create_bitmap(XPM xpm);
+    NON_COPYABLE(WMDockApp)
+    DEFAULT_MOVEABLE(WMDockApp)
+
+    struct Image const&  create_color_image(XPM xpm);
+    struct Image const&  create_themed_image(XPM xpm);
+    struct Bitmap const& create_bitmap(XPM xpm);
+    struct Font const&   create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
+    struct Font const&   create_font(XPM bitmap_xpm, uint8_t char_start, size_t char_w);
 
     void set_transparency_mask(XPM xpm);
     void set_transparency_panel(int x, int y, int w, int h);
 
-    [[nodiscard]] Frame next_frame();
+    [[nodiscard]] Frame next_frame(size_t max_wait_in_ms=50);
 
     [[nodiscard]] Font const& font_large_digits() const;
     [[nodiscard]] Font const& font_medium() const;
 
-PIMPL
-    friend Image;
-    friend Font;
-    friend Frame;
+    friend class  Frame;
+    friend struct Image;
+
+    PIMPL
 };
 
 }

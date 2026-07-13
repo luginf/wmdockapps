@@ -25,5 +25,7 @@ int main(int argc, char* argv[])
 
         frame.text(app.font_medium(), wmd::LCDColor::On, 10, 12, "HELLO");
         frame.draw(sun, 10, 30);
+
+        frame.render();
     }
 }

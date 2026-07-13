@@ -29,11 +29,22 @@ using namespace std::string_literals;
 
 namespace wmd {
 
-// region Theme
+struct RGBColor { uint8_t r, g, b; };
+
+// region Support functions
 //
 //
 
-struct RGBColor { uint8_t r, g, b; };
+static unsigned long xcolor(RGBColor const& c)
+{
+    return ((uint32_t) c.r << 16) | ((uint32_t) c.g << 8) | c.b;
+}
+
+// endregion
+
+// region Theme
+//
+//
 
 struct PanelColors {
     RGBColor bevel_dark_1;
@@ -88,6 +99,59 @@ static Theme theme;
 
 // endregion
 
+// region Image class
+//
+//
+
+struct Image {
+    Image(class WMDockApp const* app, XPM xpm);
+    ~Image();
+
+NON_COPYABLE(Image)
+DEFAULT_MOVEABLE(Image)
+
+    WMDockApp const* app;
+    Pixmap image = None;
+    Pixmap mask  = None;
+    unsigned int w = 0, h = 0;
+};
+
+struct Bitmap {
+    Image off, dim, on, bright;
+};
+
+// endregion
+
+// region Fonts
+//
+//
+
+struct Font {
+
+    Font(class WMDockApp* app, XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
+        : bitmap(app->create_bitmap(bitmap_xpm)),
+          null_char(null_char_xpm ? app->create_bitmap(null_char_xpm) : bitmap),
+          char_start(char_start_),
+          char_w(char_w_),
+          has_null_char(null_char_xpm)
+    {
+        if (bitmap.off.w % char_w_)
+            throw std::logic_error("Bitmap width needs to be divisible by the number of characters.");
+        if (has_null_char && (null_char.off.w != char_w_ || null_char.off.h != bitmap.off.h))
+            throw std::logic_error("Null char character size does not match.");
+
+        char_h = bitmap.off.h;
+    }
+
+    Bitmap const& bitmap;
+    Bitmap const& null_char;
+    uint8_t       char_start;
+    size_t        char_w, char_h;
+    bool          has_null_char;
+};
+
+// endregion
+
 // region WMDockApp
 //
 //
@@ -99,17 +163,23 @@ struct WMDockApp::priv {
     Atom     delete_window;
     Pixmap   buffer = None;
     Pixmap   clip_mask = None;
-    bool     running = true;
     size_t   size = 64;
 
     char     instance_name[256];
     char     class_name[256];
 
+    struct WidgetRect {
+        std::string id;
+        int x, y, w, h;
+    };
+    std::vector<WidgetRect> ids {}; // ids drawn in the last frame
+
     std::vector<std::unique_ptr<wmd::Image>> images;
     std::vector<std::unique_ptr<wmd::Bitmap>> bitmaps;
+    std::vector<std::unique_ptr<wmd::Font>> fonts;
 
-    std::unique_ptr<wmd::Font> font_large_digits;
-    std::unique_ptr<wmd::Font> font_medium;
+    wmd::Font const* font_large_digits;
+    wmd::Font const* font_medium;
 };
 
 WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char const* class_name_)
@@ -186,18 +256,16 @@ WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char con
     // buffer pixmap
     p->buffer = XCreatePixmap(p->dpy, p->root, p->size, p->size, (unsigned int) DefaultDepth(p->dpy, DefaultScreen(p->dpy)));
 
-    // create fonts
-    p->font_large_digits = std::make_unique<Font>(xpm_font_large_digits, xpm_font_large_null, '0', 12);
-    p->font_medium = std::make_unique<Font>(xpm_font_medium, '0', 6);
+    // create fonts (TODO - method for creating fonts)
+    p->font_large_digits = &create_font(xpm_font_large_digits, xpm_font_large_null, '0', 12);
+    p->font_medium = &create_font(xpm_font_medium, nullptr, '0', 6);
 }
 
 WMDockApp::~WMDockApp()
 {
-    p->font_large_digits.reset();
-    p->font_medium.reset();
-
     p->bitmaps.clear();
     p->images.clear();
+    p->fonts.clear();
 
     if (p->clip_mask != None)
         XFreePixmap(p->dpy, p->clip_mask);
@@ -298,6 +366,16 @@ Bitmap const& WMDockApp::create_bitmap(XPM xpm_)
     });
 }
 
+Font const& WMDockApp::create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
+{
+    return *p->fonts.emplace_back(new Font(this, bitmap_xpm, null_char_xpm, '0', 12));
+}
+
+Font const& WMDockApp::create_font(XPM bitmap_xpm, uint8_t char_start_, size_t char_w_)
+{
+    return *p->fonts.emplace_back(new Font(this, bitmap_xpm, nullptr, '0', 12));
+}
+
 void WMDockApp::set_transparency_mask(XPM xpm)
 {
     if (p->clip_mask != None)
@@ -325,9 +403,9 @@ void WMDockApp::set_transparency_panel(int x, int y, int w, int h)
     XFreeGC(p->dpy, gct);
 }
 
-Frame WMDockApp::next_frame()
+Frame WMDockApp::next_frame(size_t max_wait_in_ms)
 {
-    return {};
+    return Frame(this, max_wait_in_ms);
 }
 
 Font const& WMDockApp::font_large_digits() const { return *p->font_large_digits; }
@@ -339,14 +417,54 @@ Font const& WMDockApp::font_medium() const { return *p->font_medium; }
 //
 //
 
-Frame::Frame()
+struct Frame::priv {
+    WMDockApp*                      app;
+    bool                            running = true;
+    std::unordered_set<std::string> ids_with_events;    // list of ids that had some event
+};
+
+Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
+    : p(std::make_unique<Frame::priv>(app))
 {
+    auto dpy = p->app->p->dpy;
+    auto& ids = p->app->p->ids;
+
+    p->ids_with_events.clear();
+
+    XEvent e;
+    bool has_events = XPending(dpy);
+    if (has_events) {
+        while (XPending(dpy)) {
+            XNextEvent(dpy, &e);
+
+            switch (e.type) {
+                case ButtonPress:
+                    if (e.xbutton.button == Button1) {
+                        for (auto const& w : std::ranges::reverse_view(ids)) {
+                            if (e.xbutton.x >= w.x && e.xbutton.x < w.x + w.w && e.xbutton.y >= w.y && e.xbutton.y < w.y + w.h) {
+                                p->ids_with_events.emplace(w.id);
+                                break;
+                            }
+                        }
+                    }
+                    break;
+                case ClientMessage:
+                    if ((Atom) e.xclient.data.l[0] == p->app->p->delete_window)
+                        p->running = false;
+                    break;
+                default: break;
+            }
+        }
+
+    } else {
+        std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_in_ms));
+    }
 
 }
 
 Frame::operator bool() const
 {
-    return false;
+    return p->running;
 }
 
 void Frame::render()
@@ -364,6 +482,10 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
         case Panel::Error:     c = theme.panel_error; break;
         default: abort();
     }
+
+    auto dpy = p->app->p->dpy;
+    auto gc = p->app->p->gc;
+    auto buffer = p->app->p->buffer;
 
     XSetForeground(dpy, gc, xcolor(c.bg));
     XFillRectangle(dpy, buffer, gc, x + 4, y + 4, (uint32_t) (w - 6), (uint32_t) (h - 6));
@@ -396,8 +518,8 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
     XDrawPoint(dpy, buffer, gc, x+w-2, y+h-2);
 
     if (!id.empty())
-        ids.emplace_back(id, x, y, w, h);
-    return !id.empty() && ids_with_events.contains(id);
+        p->ids.emplace_back(id, x, y, w, h);
+    return !id.empty() && p->app->p->ids_with_events.contains(id);
 }
 
 void Frame::panel(int x, int y, int w, int h, Panel type)
@@ -427,7 +549,7 @@ void Frame::draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int
 
 }
 
-void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, char const* fmt, ...)
+void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text)
 {
 
 }
@@ -438,63 +560,27 @@ void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, char co
 //
 //
 
-struct Image::priv {
-    WMDockApp const* app;
-    Pixmap image = None;
-    Pixmap mask  = None;
-    unsigned int w = 0, h = 0;
-};
-
 Image::Image(WMDockApp const* app, XPM xpm)
-    : p(std::make_unique<Image::priv>(app))
+    : app(app)
 {
     auto root = RootWindow(app->p->dpy, DefaultScreen(app->p->dpy));
 
     XpmAttributes attr {};
     attr.valuemask = 0;
-    if (XpmCreatePixmapFromData(app->p->dpy, root, xpm, &p->image, &p->mask, &attr) != XpmSuccess)
+    if (XpmCreatePixmapFromData(app->p->dpy, root, xpm, &image, &mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
 
     Window win;
     int x, y;
     unsigned int p1, p2;
-    XGetGeometry(app->p->dpy, p->image, &win, &x, &y, &p->w, &p->h, &p1, &p2);
+    XGetGeometry(app->p->dpy, image, &win, &x, &y, &w, &h, &p1, &p2);
 }
 
 Image::~Image()
 {
-    if (p) {
-        XFreePixmap(p->app->p->dpy, p->image);
-        XFreePixmap(p->app->p->dpy, p->mask);
-    }
+    XFreePixmap(app->p->dpy, image);
+    XFreePixmap(app->p->dpy, mask);
 }
-
-unsigned int Image::w() const { return p->w; }
-unsigned int Image::h() const { return p->h; }
-
-// endregion
-
-// region Fonts
-//
-//
-
-Font::Font(WMDockApp* app, XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
-    : bitmap(app->create_bitmap(bitmap_xpm)),
-      null_char(null_char_xpm ? app->create_bitmap(null_char_xpm) : bitmap),
-      char_start(char_start_),
-      char_w(char_w_),
-      has_null_char(null_char_xpm)
-{
-    if (bitmap[0].w() % char_w_)
-        throw std::logic_error("Bitmap width needs to be divisible by the number of characters.");
-    if (has_null_char && (null_char[0].w() != char_w_ || null_char[0].h() != bitmap[0].h()))
-        throw std::logic_error("Null char character size does not match.");
-
-    char_h = bitmap[0].h();
-}
-
-Font::Font(WMDockApp* app, XPM bitmap_, uint8_t char_start_, size_t char_w_)
-    : Font(app, bitmap_, nullptr, char_start_, char_w_) {}
 
 // endregion
 
