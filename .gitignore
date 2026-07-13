@@ -4,3 +4,5 @@
 wmdsample
 !apps/wmdsample
 Makefile
+wmdclock
+!apps/wmdclock
