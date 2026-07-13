@@ -2,66 +2,25 @@
 #define WMDOCKAPPS_WMDOCKAPP_HH
 
 #include <cstdint>
+#include <cstddef>
 
-#include <array>
+#include <chrono>
 #include <memory>
-#include <optional>
-#include <vector>
+#include <string>
+
+#define WMD_PIMPL private: struct priv; std::unique_ptr<priv> p;
+#define WMD_NON_COPYABLE(klass) public: klass(klass const&) = delete; klass& operator=(klass const&) = delete;
+#define WMD_DEFAULT_MOVEABLE(klass) public: klass(klass&&) noexcept = default; klass& operator=(klass&&) noexcept = default;
+
+using namespace std::chrono_literals;
 
 namespace wmd {
 
-//
-// Image
-//
-
 using XPM = char**;
 
-struct Image {
-    ~Image();
-
-    Image(Image&&) noexcept;
-    Image& operator=(Image&&) noexcept;
-    Image(Image const&) noexcept = delete;
-    Image& operator=(Image const&) noexcept = delete;
-
-    [[nodiscard]] unsigned int w() const { return w_; }
-    [[nodiscard]] unsigned int h() const { return h_; }
-
-    static Image  color_image(XPM xpm);
-    static Image  themed_lcd_image(XPM xpm);
-    static std::array<Image, 4> themed_bitmap(XPM xpm);
-
-private:
-    explicit Image(XPM xpm);
-
-    struct priv; std::unique_ptr<priv> p;
-    unsigned int w_ = 0, h_ = 0;
-
-    friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h);
-};
-
-using Bitmap = std::array<Image, 4>;
-
-//
-// Font
-//
-
-struct Font {
-    Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_);
-    Font(XPM bitmap_, uint8_t char_start_, size_t char_w_) : Font(bitmap_, nullptr, char_start_, char_w_) {}
-
-    Bitmap bitmap;
-    std::unique_ptr<Bitmap> null_char;
-    uint8_t char_start, char_end;
-    size_t char_w, char_h;
-
-    friend Image::~Image();
-};
-
-namespace font {
-    Font const& large_digits();
-    Font const& medium();
-}
+struct Image;
+struct Bitmap;
+struct Font;
 
 //
 // main functions
@@ -70,27 +29,61 @@ namespace font {
 enum class Panel { Normal, Backlight, Warning, Error };
 enum class LCDColor { Off, Dim, On, Bright };
 
-void init(int argc, char* argv[], const char* instance_name, const char* class_name);
-void finalize();
+class Frame {
+public:
+    ~Frame();
 
-void transparency_mask(XPM xpm);
-void transparency_panel(int x, int y, int w, int h);
+    WMD_NON_COPYABLE(Frame)
+    WMD_DEFAULT_MOVEABLE(Frame)
 
-bool running();
-void do_events(size_t max_wait_ms= 50);
-void new_frame();
-void render();
+    [[nodiscard]] explicit operator bool() const;  // return false if the application should quit
 
-bool        draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-inline void draw(Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0) { draw("", image, pos_x, pos_y, src_x, src_y, w, h); }
+    [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
+    void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
-bool        draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-inline void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0) { draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h); }
+    [[nodiscard]] bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
-void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fmt, ...);
+    void text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text);
 
-bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
-void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
+    void render();
+
+private:
+    explicit Frame(class WMDockApp* app, std::chrono::milliseconds max_wait_in_ms);
+    friend class WMDockApp;
+
+    WMD_PIMPL
+};
+
+class WMDockApp {
+public:
+    WMDockApp(int argc, char* argv[], const char* instance_name, const char* class_name);
+    ~WMDockApp();
+
+    WMD_NON_COPYABLE(WMDockApp)
+    WMD_DEFAULT_MOVEABLE(WMDockApp)
+
+    Image const&  create_color_image(XPM xpm);
+    Image const&  create_themed_image(XPM xpm);
+    Bitmap const& create_bitmap(XPM xpm);
+    Font const&   create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
+    Font const&   create_font(XPM bitmap_xpm, uint8_t char_start, size_t char_w);
+
+    void set_transparency_mask(XPM xpm);
+    void set_transparency_panel(int x, int y, int w, int h);
+
+    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=50ms);
+
+    [[nodiscard]] Font const& font_large_digits() const;
+    [[nodiscard]] Font const& font_medium() const;
+
+    friend class  Frame;
+    friend struct Image;
+
+    WMD_PIMPL
+};
 
 }
 

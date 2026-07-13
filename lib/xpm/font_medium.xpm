@@ -1,5 +1,5 @@
 /* XPM */
-static char *font_medium[] = {
+static char *xpm_font_medium[] = {
 /* columns rows colors chars-per-pixel */
 "252 8 2 1",
 "  c #8e968a",
