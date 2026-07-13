@@ -2,3 +2,5 @@
 *.o
 .idea
 wmdsample
+!apps/wmdsample
+Makefile

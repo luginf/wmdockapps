@@ -1,0 +1,16 @@
+/* XPM */
+static char *font_medium[] = {
+/* columns rows colors chars-per-pixel */
+"252 8 2 1",
+"  c #8e968a",
+"X c #020202",
+/* pixels */
+" XXX    X    XXX  XXXXX   XX  XXXXX  XXX  XXXXX  XXX   XXX                                             XXX  XXX    XXX  XXX   XXXXX XXXXX  XXX  X   X  XXX    XXX X   X X     X   X X   X  XXX  XXXX   XXX  XXXX   XXX  XXXXX X   X X   X X   X X   X X   X XXXXX ",
+"X   X  XX   X   X     X  X X  X     X   X     X X   X X   X                                           X   X X  X  X   X X  X  X     X     X   X X   X   X       X X  X  X     XX XX XX  X X   X X   X X   X X   X X   X   X   X   X X   X X   X X   X X   X     X ",
+"X  XX X X       X    X   X X  XXXX  X        X  X   X X   X                                           X   X X  X  X     X   X X     X     X     X   X   X       X X X   X     X X X XX  X X   X X   X X   X X   X X       X   X   X X   X X   X  X X  X   X    X  ",
+"X X X   X      X    XX  X  X  X   X XXXX     X   XXX   XXXX                                           XXXXX XXXX  X     X   X XXXX  XXXX  X  XX XXXXX   X       X XX    X     X X X X X X X   X XXXX  X   X XXXX   XXX    X   X   X  X X  X X X   X    XXX    X   ",
+"XX  X   X     X       X XXXXX     X X   X   X   X   X     X                                           X   X X   X X     X   X X     X     X   X X   X   X       X X X   X     X   X X  XX X   X X     X   X X X       X   X   X   X  X X  X X X  X X    X    X    ",
+"X   X   X    X    X   X    X  X   X X   X   X   X   X X   X                                           X   X X   X X   X X  X  X     X     X   X X   X   X   X   X X  X  X     X   X X  XX X   X X     X X X X  X  X   X   X   X   X   X   XX XX X   X   X   X     ",
+" XXX   XXX  XXXXX  XXX     X   XXX   XXX   X     XXX   XXX                                            X   X XXXX   XXX  XXX   XXXXX X      XXX  X   X  XXX   XXX  X   X XXXXX X   X X   X  XXX  X      XXX  X   X  XXX    X    XXX    X   X   X X   X   X   XXXXX ",
+"                                                                                                                                                                                                                                                                  "
+};

@@ -1,0 +1,20 @@
+CPPFLAGS=-O2 -D_GNU_SOURCE @mk/WARNINGS -fPIC -Ilib $(shell pkg-config --cflags x11)
+CXXFLAGS=-std=c++23
+LDFLAGS=$(shell pkg-config --libs x11 xext xpm)
+
+ifdef DEBUG
+  SANITIZER = -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fsanitize=leak -fstack-clash-protection
+  CPPFLAGS += -O0 -ggdb3 -fstack-protector-strong -fno-common ${SANITIZER}
+  LDFLAGS += ${SANITIZER}
+endif
+
+all: libwmdockapps.a wmdsample
+
+libwmdockapps.a: lib/wmdockapps.o
+	ar rcs $@ $^
+
+wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
+	$(CXX) -o $@ $^ ${LDFLAGS}
+
+clean:
+	rm -f libwmdockapps.a wmdsample lib/*.o apps/wmdsample/*.o
