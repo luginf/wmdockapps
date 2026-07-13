@@ -8,6 +8,8 @@
 #include <optional>
 #include <vector>
 
+#define PIMPL private: struct priv; std::unique_ptr<priv> p;
+
 namespace wmd {
 
 //
@@ -58,11 +60,6 @@ struct Font {
     friend Image::~Image();
 };
 
-namespace font {
-    Font const& large_digits();
-    Font const& medium();
-}
-
 //
 // main functions
 //
@@ -70,27 +67,47 @@ namespace font {
 enum class Panel { Normal, Backlight, Warning, Error };
 enum class LCDColor { Off, Dim, On, Bright };
 
-void init(int argc, char* argv[], const char* instance_name, const char* class_name);
-void finalize();
+class Frame {
+public:
+    explicit operator bool() const;
 
-void transparency_mask(XPM xpm);
-void transparency_panel(int x, int y, int w, int h);
+    void render();
 
-bool running();
-void do_events(size_t max_wait_ms= 50);
-void new_frame();
-void render();
+    bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
+    void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
-bool        draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-inline void draw(Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0) { draw("", image, pos_x, pos_y, src_x, src_y, w, h); }
+    bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    bool draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
-bool        draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-inline void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0) { draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h); }
+    void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fmt, ...);
 
-void text(Font const& font, LCDColor color, int pos_x, int pos_y, const char* fmt, ...);
+private:
+    Frame();
 
-bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
-void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
+    PIMPL
+};
+
+class WMDockApp {
+public:
+    WMDockApp(int argc, char* argv[], const char* instance_name, const char* class_name);
+    ~WMDockApp();
+
+    Image const& create_color_image(XPM xpm);
+    Image const& create_themed_image(XPM xpm);
+    Bitmap const& create_bitmap(XPM xpm);
+
+    void set_transparency_mask(XPM xpm);
+    void set_transparency_panel(int x, int y, int w, int h);
+
+    Frame next_frame();
+
+    Font const& font_large_digits() const;
+    Font const& font_medium() const;
+
+PIMPL
+};
 
 }
 
