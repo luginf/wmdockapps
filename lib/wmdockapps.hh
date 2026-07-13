@@ -46,7 +46,7 @@ public:
     void draw(Image const& image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
-    void text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text);
+    void text(Font const& font, int pos_x, int pos_y, std::string const& text);
 
     void render();
 
@@ -68,8 +68,8 @@ public:
     Image const&  create_color_image(XPM xpm);
     Image const&  create_themed_image(XPM xpm);
     Bitmap const& create_bitmap(XPM xpm);
-    Font const&   create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
-    Font const&   create_font(XPM bitmap_xpm, uint8_t char_start, size_t char_w);
+    Font const&   create_font(XPM image_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
+    Font const&   create_font(XPM image_xpm, uint8_t char_start, size_t char_w);
 
     void set_transparency_mask(XPM xpm);
     void set_transparency_panel(int x, int y, int w, int h);

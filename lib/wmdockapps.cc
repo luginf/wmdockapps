@@ -142,23 +142,23 @@ struct Bitmap {
 
 struct Font {
 
-    Font(class WMDockApp* app, XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
-        : bitmap(app->create_bitmap(bitmap_xpm)),
-          null_char(null_char_xpm ? app->create_bitmap(null_char_xpm) : bitmap),
-          char_start(char_start_),
-          char_w(char_w_),
-          has_null_char(null_char_xpm)
+    Font(class WMDockApp* app, XPM image_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
+        :image(app->create_themed_image(image_xpm)),
+         null_char(null_char_xpm ? app->create_themed_image(null_char_xpm) : image),
+         char_start(char_start_),
+         char_w(char_w_),
+         has_null_char(null_char_xpm)
     {
-        if (bitmap.off.w % char_w_)
+        if (image.w % char_w_)
             throw std::logic_error("Bitmap width needs to be divisible by the number of characters.");
-        if (has_null_char && (null_char.off.w != char_w_ || null_char.off.h != bitmap.off.h))
+        if (has_null_char && (null_char.w != char_w_ || null_char.h != image.h))
             throw std::logic_error("Null char character size does not match.");
 
-        char_h = bitmap.off.h;
+        char_h = image.h;
     }
 
-    Bitmap const& bitmap;
-    Bitmap const& null_char;
+    Image const&  image;
+    Image const&  null_char;
     uint8_t       char_start;
     size_t        char_w, char_h;
     bool          has_null_char;
@@ -594,17 +594,17 @@ void Frame::draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int
     (void) draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h);
 }
 
-void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text)
+void Frame::text(Font const& font, int pos_x, int pos_y, std::string const& text)
 {
     // draw chars
     const char* c = text.data();
     while (*c) {
         if (font.has_null_char)
-            draw(font.null_char, LCDColor::Off, pos_x, pos_y);
+            draw(font.null_char, pos_x, pos_y);
 
         size_t char_x = ((size_t) *c - font.char_start) * font.char_w;
-        if (char_x < font.bitmap.off.w)
-            draw(font.bitmap, color, pos_x, pos_y, char_x, 0, font.char_w, font.char_h);
+        if (char_x < font.image.w)
+            draw(font.image, pos_x, pos_y, char_x, 0, font.char_w, font.char_h);
         pos_x += (int) font.char_w;
         ++c;
     }

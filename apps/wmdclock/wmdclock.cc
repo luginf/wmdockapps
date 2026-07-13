@@ -34,9 +34,9 @@ int main(int argc, char* argv[])
         frame.draw(lcd, wmd::LCDColor::On, WEEK_X + (tm.tm_wday * 7), WEEK_Y, tm.tm_wday * 7, 0, 6, 9);
 
         // time
-        frame.text(app.font_large_digits(), wmd::LCDColor::On, CLOCK_X, CLOCK_Y, std::format("{:2}", tm.tm_hour));
+        frame.text(app.font_large_digits(), CLOCK_X, CLOCK_Y, std::format("{:2}", tm.tm_hour));
         frame.draw(lcd, tm.tm_sec % 2 ? wmd::LCDColor::On : wmd::LCDColor::Off, CLOCK_X + 24, CLOCK_Y + 6, 0, 9, 2, 10);
-        frame.text(app.font_large_digits(), wmd::LCDColor::On, CLOCK_X + 28, CLOCK_Y, std::format("{:02}", tm.tm_min));
+        frame.text(app.font_large_digits(), CLOCK_X + 28, CLOCK_Y, std::format("{:02}", tm.tm_min));
 
         frame.render();
     }
