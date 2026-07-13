@@ -19,6 +19,7 @@ using namespace std::string_literals;
 #include <X11/Xutil.h>
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
+#include <poll.h>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
@@ -107,8 +108,21 @@ struct Image {
     Image(class WMDockApp const* app, XPM xpm);
     ~Image();
 
-NON_COPYABLE(Image)
-DEFAULT_MOVEABLE(Image)
+    Image(Image&& o) noexcept
+        : app(o.app), image(std::exchange(o.image, None)),
+          mask(std::exchange(o.mask, None)), w(o.w), h(o.h) {}
+
+    Image& operator=(Image&& o) noexcept
+    {
+        app = o.app;
+        image = std::exchange(o.image, None);
+        mask = std::exchange(o.mask, None);
+        w = o.w;
+        h = o.h;
+        return *this;
+    }
+
+WMD_NON_COPYABLE(Image)
 
     WMDockApp const* app;
     Pixmap image = None;
@@ -241,7 +255,7 @@ WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char con
     XSetCommand(p->dpy, p->app_win, argv, argc);
 
     // capture events
-    XSelectInput(p->dpy, p->icon_win, ButtonPressMask);
+    XSelectInput(p->dpy, p->icon_win, ButtonPressMask | ExposureMask);
 
     // map windows
     XMapWindow(p->dpy, p->icon_win);
@@ -312,7 +326,7 @@ Image const& WMDockApp::create_themed_image(XPM xpm)
     }
 
     // create image
-    Image const& image = *p->images.emplace_back(new Image(this, xpm));
+    Image const& image = *p->images.emplace_back(new Image(this, new_xpm));
 
     // free XPM
     for (size_t i = 0; i < (h + n_colors + 1); ++i)
@@ -382,7 +396,7 @@ void WMDockApp::set_transparency_mask(XPM xpm)
     if (p->clip_mask != None)
         XFreePixmap(p->dpy, p->clip_mask);
 
-    XpmAttributes attr;
+    XpmAttributes attr {};
     Pixmap pixmap;
     if (XpmCreatePixmapFromData(p->dpy, p->root, xpm, &pixmap, &p->clip_mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
@@ -393,10 +407,14 @@ void WMDockApp::set_transparency_mask(XPM xpm)
 void WMDockApp::set_transparency_panel(int x, int y, int w, int h)
 {
     // create empty transparency mask
+    if (p->clip_mask != None)
+        XFreePixmap(p->dpy, p->clip_mask);
     p->clip_mask = XCreatePixmap(p->dpy, p->root, (unsigned) w, (unsigned) h, 1);
+
     XGCValues gcvt;
     gcvt.foreground = 0;   // transparent
     GC gct = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
+    XFillRectangle(p->dpy, p->clip_mask, gct, 0, 0, w, h);
     XSetForeground(p->dpy, gct, 1);
     XFillRectangle(p->dpy, p->clip_mask, gct, 0, 1, (unsigned) w, (unsigned) h-1);
     XFillRectangle(p->dpy, p->clip_mask, gct, 1, 0, (unsigned) w-1, (unsigned) h);
@@ -404,9 +422,9 @@ void WMDockApp::set_transparency_panel(int x, int y, int w, int h)
     XFreeGC(p->dpy, gct);
 }
 
-Frame WMDockApp::next_frame(size_t max_wait_in_ms)
+Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)
 {
-    return Frame(this, max_wait_in_ms);
+    return Frame(this, max_wait);
 }
 
 Font const& WMDockApp::font_large_digits() const { return *p->font_large_digits; }
@@ -426,7 +444,7 @@ struct Frame::priv {
     bool add_id(std::string const& id, int x, int y, int w, int h) const;
 };
 
-Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
+Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
     : p(std::make_unique<Frame::priv>(app))
 {
     auto dpy = p->app->p->dpy;
@@ -434,33 +452,36 @@ Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
 
     p->ids_with_events.clear();
 
+    // block for `max_wait` if there are no new events
     XEvent e;
-    bool has_events = XPending(dpy);
-    if (has_events) {
-        while (XPending(dpy)) {
-            XNextEvent(dpy, &e);
+    if (XPending(dpy) == 0) {
+        struct pollfd pfd { .fd = ConnectionNumber(dpy), .events = POLLIN, .revents = 0 };
+        poll(&pfd, 1, static_cast<int>(max_wait.count()));
+    }
 
-            switch (e.type) {
-                case ButtonPress:
-                    if (e.xbutton.button == Button1) {
-                        for (auto const& w : std::ranges::reverse_view(ids)) {
-                            if (e.xbutton.x >= w.x && e.xbutton.x < w.x + w.w && e.xbutton.y >= w.y && e.xbutton.y < w.y + w.h) {
-                                p->ids_with_events.emplace(w.id);
-                                break;
-                            }
+    while (XPending(dpy)) {
+        XNextEvent(dpy, &e);
+
+        switch (e.type) {
+            case ButtonPress:
+                if (e.xbutton.button == Button1) {
+                    for (auto const& w : std::ranges::reverse_view(ids)) {
+                        if (e.xbutton.x >= w.x && e.xbutton.x < w.x + w.w && e.xbutton.y >= w.y && e.xbutton.y < w.y + w.h) {
+                            p->ids_with_events.emplace(w.id);
+                            break;
                         }
                     }
-                    break;
-                case ClientMessage:
-                    if ((Atom) e.xclient.data.l[0] == p->app->p->delete_window)
-                        p->running = false;
-                    break;
-                default: break;
-            }
+                }
+                break;
+            case Expose:
+                render();
+                break;
+            case ClientMessage:
+                if ((Atom) e.xclient.data.l[0] == p->app->p->delete_window)
+                    p->running = false;
+                break;
+            default: break;
         }
-
-    } else {
-        std::this_thread::sleep_for(std::chrono::milliseconds(max_wait_in_ms));
     }
 
     ids.clear();
@@ -530,7 +551,7 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
 
 void Frame::panel(int x, int y, int w, int h, Panel type)
 {
-    panel("", x, y, w, h, type);
+    (void) panel("", x, y, w, h, type);
 }
 
 bool Frame::draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
@@ -543,10 +564,10 @@ bool Frame::draw(std::string const& id, Image const& image, int pos_x, int pos_y
         XSetClipMask(dpy, gc, image.mask);
         XSetClipOrigin(dpy, gc, pos_x - src_x, pos_y - src_y);
     }
-    XCopyArea(dpy, image.image, buffer, gc, src_x, src_y, w ? (unsigned) w : (image.w - src_x), h ? (unsigned) h : (image.h - src_y), pos_x, pos_y);
+    XCopyArea(dpy, image.image, buffer, gc, src_x, src_y, w ? w : (image.w - src_x), h ? h : (image.h - src_y), pos_x, pos_y);
     XSetClipMask(dpy, gc, None);
 
-    return p->add_id(id, pos_x, pos_y, image.w, image.h);
+    return p->add_id(id, pos_x, pos_y, (image.w - src_x), h ? h : (image.h - src_y));
 }
 
 bool
@@ -554,10 +575,10 @@ Frame::draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos
     int w, int h)
 {
     switch (color) {
-        case LCDColor::Off:     return draw(id, bitmap.off, pos_x, pos_y, src_x, src_y, w, h); break;
-        case LCDColor::Dim:     return draw(id, bitmap.dim, pos_x, pos_y, src_x, src_y, w, h); break;
-        case LCDColor::On:      return draw(id, bitmap.on, pos_x, pos_y, src_x, src_y, w, h); break;
-        case LCDColor::Bright:  return draw(id, bitmap.bright, pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::Off:     return draw(id, bitmap.off, pos_x, pos_y, src_x, src_y, w, h);
+        case LCDColor::Dim:     return draw(id, bitmap.dim, pos_x, pos_y, src_x, src_y, w, h);
+        case LCDColor::On:      return draw(id, bitmap.on, pos_x, pos_y, src_x, src_y, w, h);
+        case LCDColor::Bright:  return draw(id, bitmap.bright, pos_x, pos_y, src_x, src_y, w, h);
         default:
             abort();
     }
@@ -565,12 +586,12 @@ Frame::draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos
 
 void Frame::draw(Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    draw("", image, pos_x, pos_y, src_x, src_y, w, h);
+    (void) draw("", image, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h);
+    (void) draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text)
