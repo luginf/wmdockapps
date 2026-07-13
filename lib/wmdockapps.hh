@@ -28,6 +28,8 @@ enum class LCDColor { Off, Dim, On, Bright };
 
 class Frame {
 public:
+    ~Frame();
+
     NON_COPYABLE(Frame)
     DEFAULT_MOVEABLE(Frame)
 

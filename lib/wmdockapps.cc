@@ -159,8 +159,8 @@ struct Font {
 struct WMDockApp::priv {
     Display* dpy;
     Window   root, app_win, icon_win;
-    GC       gc;
-    Atom     delete_window;
+    GC       gc = None;
+    Atom     delete_window = None;
     Pixmap   buffer = None;
     Pixmap   clip_mask = None;
     size_t   size = 64;
@@ -174,15 +174,16 @@ struct WMDockApp::priv {
     };
     std::vector<WidgetRect> ids {}; // ids drawn in the last frame
 
-    std::vector<std::unique_ptr<wmd::Image>> images;
-    std::vector<std::unique_ptr<wmd::Bitmap>> bitmaps;
-    std::vector<std::unique_ptr<wmd::Font>> fonts;
+    std::vector<std::unique_ptr<wmd::Image>> images {};
+    std::vector<std::unique_ptr<wmd::Bitmap>> bitmaps {};
+    std::vector<std::unique_ptr<wmd::Font>> fonts {};
 
-    wmd::Font const* font_large_digits;
-    wmd::Font const* font_medium;
+    wmd::Font const* font_large_digits = nullptr;
+    wmd::Font const* font_medium = nullptr;
 };
 
 WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char const* class_name_)
+    : p(std::make_unique<WMDockApp::priv>())
 {
     strncpy(p->instance_name, instance_name_, sizeof(p->instance_name) - 1);
     p->instance_name[sizeof(p->instance_name) - 1] = '\0';
@@ -325,8 +326,8 @@ Bitmap const& WMDockApp::create_bitmap(XPM xpm_)
 {
     auto bitmap = [this](XPM xpm, RGBColor const& fg) -> Image {
 
-        unsigned int w, h, p, n_colors;
-        sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p);
+        unsigned int w, h, p_, n_colors;
+        sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p_);
         if (n_colors != 2) {
             fprintf(stderr, "Bitmap LCDs should always have 2 colors: background and foreground.");
             abort();
@@ -368,12 +369,12 @@ Bitmap const& WMDockApp::create_bitmap(XPM xpm_)
 
 Font const& WMDockApp::create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
 {
-    return *p->fonts.emplace_back(new Font(this, bitmap_xpm, null_char_xpm, '0', 12));
+    return *p->fonts.emplace_back(new Font(this, bitmap_xpm, null_char_xpm, char_start_, char_w_));
 }
 
 Font const& WMDockApp::create_font(XPM bitmap_xpm, uint8_t char_start_, size_t char_w_)
 {
-    return *p->fonts.emplace_back(new Font(this, bitmap_xpm, nullptr, '0', 12));
+    return *p->fonts.emplace_back(new Font(this, bitmap_xpm, nullptr, char_start_, char_w_));
 }
 
 void WMDockApp::set_transparency_mask(XPM xpm)
@@ -422,11 +423,7 @@ struct Frame::priv {
     bool                            running = true;
     std::unordered_set<std::string> ids_with_events;    // list of ids that had some event
 
-    bool add_id(std::string const& id, int x, int y, int w, int h) {
-        if (!id.empty())
-            app->p->ids.emplace_back(id, x, y, w, h);
-        return !id.empty() && ids_with_events.contains(id);
-    }
+    bool add_id(std::string const& id, int x, int y, int w, int h) const;
 };
 
 Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
@@ -468,6 +465,8 @@ Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
 
     ids.clear();
 }
+
+Frame::~Frame() = default;
 
 Frame::operator bool() const
 {
@@ -583,11 +582,17 @@ void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, std::st
             draw(font.null_char, LCDColor::Off, pos_x, pos_y);
 
         size_t char_x = ((size_t) *c - font.char_start) * font.char_w;
-        if (char_x < font.bitmap[0].w())
+        if (char_x < font.bitmap.off.w)
             draw(font.bitmap, color, pos_x, pos_y, char_x, 0, font.char_w, font.char_h);
         pos_x += (int) font.char_w;
         ++c;
     }
+}
+
+bool Frame::priv::add_id(std::string const& id, int x, int y, int w, int h) const {
+    if (!id.empty())
+        app->p->ids.emplace_back(id, x, y, w, h);
+    return !id.empty() && ids_with_events.contains(id);
 }
 
 // endregion
@@ -596,8 +601,8 @@ void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, std::st
 //
 //
 
-Image::Image(WMDockApp const* app, XPM xpm)
-    : app(app)
+Image::Image(WMDockApp const* app_, XPM xpm)
+    : app(app_)
 {
     auto root = RootWindow(app->p->dpy, DefaultScreen(app->p->dpy));
 
