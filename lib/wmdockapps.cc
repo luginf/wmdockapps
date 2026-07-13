@@ -421,6 +421,12 @@ struct Frame::priv {
     WMDockApp*                      app;
     bool                            running = true;
     std::unordered_set<std::string> ids_with_events;    // list of ids that had some event
+
+    bool add_id(std::string const& id, int x, int y, int w, int h) {
+        if (!id.empty())
+            app->p->ids.emplace_back(id, x, y, w, h);
+        return !id.empty() && ids_with_events.contains(id);
+    }
 };
 
 Frame::Frame(class WMDockApp* app, size_t max_wait_in_ms)
@@ -520,41 +526,68 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
     XDrawLine(dpy, buffer, gc, x+w-1, y+1, x+w-1, y+h-2);
     XDrawPoint(dpy, buffer, gc, x+w-2, y+h-2);
 
-    if (!id.empty())
-        p->app->p->ids.emplace_back(id, x, y, w, h);
-    return !id.empty() && p->ids_with_events.contains(id);
+    return p->add_id(id, x, y, w, h);
 }
 
 void Frame::panel(int x, int y, int w, int h, Panel type)
 {
-
+    panel("", x, y, w, h, type);
 }
 
 bool Frame::draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    return false;
+    auto dpy = p->app->p->dpy;
+    auto gc = p->app->p->gc;
+    auto buffer = p->app->p->buffer;
+
+    if (image.mask != None) {
+        XSetClipMask(dpy, gc, image.mask);
+        XSetClipOrigin(dpy, gc, pos_x - src_x, pos_y - src_y);
+    }
+    XCopyArea(dpy, image.image, buffer, gc, src_x, src_y, w ? (unsigned) w : (image.w - src_x), h ? (unsigned) h : (image.h - src_y), pos_x, pos_y);
+    XSetClipMask(dpy, gc, None);
+
+    return p->add_id(id, pos_x, pos_y, image.w, image.h);
 }
 
 bool
 Frame::draw(std::string const& id, Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y,
     int w, int h)
 {
-    return false;
+    switch (color) {
+        case LCDColor::Off:     return draw(id, bitmap.off, pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::Dim:     return draw(id, bitmap.dim, pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::On:      return draw(id, bitmap.on, pos_x, pos_y, src_x, src_y, w, h); break;
+        case LCDColor::Bright:  return draw(id, bitmap.bright, pos_x, pos_y, src_x, src_y, w, h); break;
+        default:
+            abort();
+    }
 }
 
 void Frame::draw(Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-
+    draw("", image, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-
+    draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::text(Font const& font, LCDColor color, int pos_x, int pos_y, std::string const& text)
 {
+    // draw chars
+    const char* c = text.data();
+    while (*c) {
+        if (font.has_null_char)
+            draw(font.null_char, LCDColor::Off, pos_x, pos_y);
 
+        size_t char_x = ((size_t) *c - font.char_start) * font.char_w;
+        if (char_x < font.bitmap[0].w())
+            draw(font.bitmap, color, pos_x, pos_y, char_x, 0, font.char_w, font.char_h);
+        pos_x += (int) font.char_w;
+        ++c;
+    }
 }
 
 // endregion
