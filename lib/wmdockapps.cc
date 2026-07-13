@@ -26,6 +26,8 @@ using namespace std::string_literals;
 #include "xpm/font_large_digits.xpm"
 #include "xpm/font_large_null.xpm"
 #include "xpm/font_medium.xpm"
+#include "xpm/font_lcd_medium.xpm"
+#include "xpm/font_lcd_medium_null.xpm"
 #pragma GCC diagnostic pop
 
 namespace wmd {
@@ -57,7 +59,7 @@ struct PanelColors {
 };
 
 struct Theme {
-    RGBColor lcd_off    = { 120, 128, 115 };
+    RGBColor lcd_off    = { 125, 132, 120 };
     RGBColor lcd_dim    = { 82, 90, 82 };
     RGBColor lcd_on     = { 33, 40, 33 };
     RGBColor lcd_bright = { 0, 0, 0 };
@@ -194,7 +196,12 @@ struct WMDockApp::priv {
 
     wmd::Font const* font_large_digits = nullptr;
     wmd::Font const* font_medium = nullptr;
+    wmd::Font const* font_medium_lcd = nullptr;
 };
+
+Font const& WMDockApp::font_large_digits() const { return *p->font_large_digits; }
+Font const& WMDockApp::font_medium() const { return *p->font_medium; }
+Font const& WMDockApp::font_medium_lcd() const { return *p->font_medium_lcd; }
 
 WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char const* class_name_)
     : p(std::make_unique<WMDockApp::priv>())
@@ -274,6 +281,7 @@ WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char con
     // create fonts (TODO - method for creating fonts)
     p->font_large_digits = &create_font(xpm_font_large_digits, xpm_font_large_null, '0', 12);
     p->font_medium = &create_font(xpm_font_medium, nullptr, '0', 6);
+    p->font_medium_lcd = &create_font(xpm_font_lcd_medium, xpm_font_lcd_medium_null, '0', 6);
 }
 
 WMDockApp::~WMDockApp()
@@ -426,9 +434,6 @@ Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)
 {
     return Frame(this, max_wait);
 }
-
-Font const& WMDockApp::font_large_digits() const { return *p->font_large_digits; }
-Font const& WMDockApp::font_medium() const { return *p->font_medium; }
 
 // endregion
 

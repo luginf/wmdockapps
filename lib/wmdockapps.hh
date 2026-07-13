@@ -78,6 +78,7 @@ public:
 
     [[nodiscard]] Font const& font_large_digits() const;
     [[nodiscard]] Font const& font_medium() const;
+    [[nodiscard]] Font const& font_medium_lcd() const;
 
     friend class  Frame;
     friend struct Image;
