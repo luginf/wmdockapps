@@ -9,6 +9,8 @@
 #include <vector>
 
 #define PIMPL private: struct priv; std::unique_ptr<priv> p;
+#define NON_COPYABLE(klass) public: klass(klass const&) noexcept = delete; klass& operator=(klass const&) noexcept = delete;
+#define DEFAULT_MOVEABLE(klass) public: klass(klass&&) noexcept = default; klass& operator=(klass&&) noexcept = default;
 
 namespace wmd {
 
@@ -21,26 +23,16 @@ using XPM = char**;
 struct Image {
     ~Image();
 
-    Image(Image&&) noexcept;
-    Image& operator=(Image&&) noexcept;
-    Image(Image const&) noexcept = delete;
-    Image& operator=(Image const&) noexcept = delete;
+    NON_COPYABLE(Image)
+    DEFAULT_MOVEABLE(Image)
 
-    [[nodiscard]] unsigned int w() const { return w_; }
-    [[nodiscard]] unsigned int h() const { return h_; }
-
-    static Image  color_image(XPM xpm);
-    static Image  themed_lcd_image(XPM xpm);
-    static std::array<Image, 4> themed_bitmap(XPM xpm);
-
-private:
-    explicit Image(XPM xpm);
-
-    unsigned int w_ = 0, h_ = 0;
-
-    friend bool draw(std::string const& id, Image const& image, int pos_x, int pos_y, int src_x, int src_y, int w, int h);
+    [[nodiscard]] unsigned int w() const;
+    [[nodiscard]] unsigned int h() const;
 
     PIMPL
+private:
+    Image(class WMDockApp const* app, XPM xpm);
+    friend class WMDockApp;
 };
 
 using Bitmap = std::array<Image, 4>;
@@ -50,15 +42,17 @@ using Bitmap = std::array<Image, 4>;
 //
 
 struct Font {
-    Font(XPM bitmap_, XPM null_char_, uint8_t char_start_, size_t char_w_);
-    Font(XPM bitmap_, uint8_t char_start_, size_t char_w_) : Font(bitmap_, nullptr, char_start_, char_w_) {}
+private:
+    Font(class WMDockApp* app, XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_);
+    Font(class WMDockApp* app, XPM bitmap_, uint8_t char_start_, size_t char_w_);
 
-    Bitmap bitmap;
-    std::unique_ptr<Bitmap> null_char;
-    uint8_t char_start, char_end;
-    size_t char_w, char_h;
+    Bitmap const& bitmap;
+    Bitmap const& null_char;
+    uint8_t       char_start;
+    size_t        char_w, char_h;
+    bool          has_null_char;
 
-    friend Image::~Image();
+    friend class WMDockApp;
 };
 
 //
@@ -102,10 +96,10 @@ public:
     void set_transparency_mask(XPM xpm);
     void set_transparency_panel(int x, int y, int w, int h);
 
-    Frame next_frame();
+    [[nodiscard]] Frame next_frame();
 
-    Font const& font_large_digits() const;
-    Font const& font_medium() const;
+    [[nodiscard]] Font const& font_large_digits() const;
+    [[nodiscard]] Font const& font_medium() const;
 
 PIMPL
     friend Image;
