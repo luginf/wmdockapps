@@ -6,3 +6,5 @@ wmdsample
 Makefile
 wmdclock
 !apps/wmdclock
+libwmdockapps.so.*
+mk/wmdockapps.pc

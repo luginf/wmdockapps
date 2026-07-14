@@ -1,22 +1,98 @@
-CPPFLAGS=-O2 -D_GNU_SOURCE @mk/WARNINGS -fPIC -Ilib $(shell pkg-config --cflags x11)
-CXXFLAGS=-std=c++23
-LDFLAGS=$(shell pkg-config --libs x11 xext xpm)
+#
+# variable/flag configuration
+#
+
+VERSION_MAJOR=0
+VERSION_MINOR=1
+VERSION_PATCH=0
+
+PC_REQ=x11 xpm xext
+VERSION=${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_PATCH}
+
+PREFIX     ?= /usr/local
+BINDIR     ?= $(PREFIX)/bin
+INCLUDEDIR ?= $(PREFIX)/include
+LIBDIR     ?= $(PREFIX)/lib
+MANDIR     ?= /usr/share/man/man1
+PKGCONFDIR ?= /usr/share/pkgconfig
+
+CPPFLAGS ?= -O2 -D_GNU_SOURCE @mk/WARNINGS -fPIC -Ilib -DVERSION="\"${VERSION}\"" -ffunction-sections -fdata-sections $(shell pkg-config --cflags ${PC_REQ})
+CXXFLAGS ?= -std=c++23
+LDFLAGS  ?= -Wl,--gc-sections $(shell pkg-config --libs ${PC_REQ})
 
 ifdef DEBUG
   SANITIZER = -fsanitize=address -fsanitize=undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fsanitize=leak -fstack-clash-protection
   CPPFLAGS += -O0 -ggdb3 -fstack-protector-strong -fno-common ${SANITIZER}
-  LDFLAGS += ${SANITIZER}
+  LDFLAGS  += ${SANITIZER}
 endif
 
-all: libwmdockapps.a wmdclock
+#
+# rules
+#
+
+# library
+
+all: libwmdockapps.a libwmdockapps.so.${VERSION} wmdclock
 
 libwmdockapps.a: lib/wmdockapps.o
 	ar rcs $@ $^
 
+libwmdockapps.so.${VERSION}: lib/wmdockapps.o
+	$(CXX) -shared -o $@ $^ -Wl,-soname,libwmdockapps.so.${VERSION_MAJOR} ${LDFLAGS}
+
+# wmdsample (just for testing)
+
 wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
 	$(CXX) -o $@ $^ ${LDFLAGS}
 
+# wmdclock
+
 wmdclock: apps/wmdclock/wmdclock.o libwmdockapps.a
 	$(CXX) -o $@ $^ ${LDFLAGS}
+
+wmdclock-install: wmdclock
+	install $^ ${DESTDIR}${BINDIR}/
+	install -Dm644 apps/wmdclock/wmdclock.1 ${DESTDIR}${MANDIR}/
+
+wmdclock-uninstall:
+	rm -f ${DESTDIR}${BINDIR}/wmdclock
+	rm -f ${DESTDIR}${MANDIR}/wmdclock.1
+
+# install/uninstall
+
+mk/wmdockapps.pc: mk/wmdockapps.pc.in
+	echo "prefix=${PREFIX}" > mk/wmdockapps.pc
+	echo "exec_prefix=${PREFIX}" >> mk/wmdockapps.pc
+	echo "includedir=${INCLUDEDIR}" >> mk/wmdockapps.pc
+	echo "libdir=${LIBDIR}" >> mk/wmdockapps.pc
+	cat mk/wmdockapps.pc.in >> mk/wmdockapps.pc
+
+lib-install: libwmdockapps.a libwmdockapps.so.${VERSION} mk/wmdockapps.pc
+	install -Dm644 lib/wmdockapps.hh ${DESTDIR}${INCLUDEDIR}/wmdockapps.hh
+	install libwmdockapps.a ${DESTDIR}${LIBDIR}/
+	install libwmdockapps.so.${VERSION} ${DESTDIR}${LIBDIR}/libwmdockapps.so.${VERSION}
+	ln -sf ${DESTDIR}${LIBDIR}/libwmdockapps.so.${VERSION} ${DESTDIR}${LIBDIR}/libwmdockapps.so.${VERSION_MAJOR}
+	ln -sf ${DESTDIR}${LIBDIR}/libwmdockapps.so.${VERSION_MAJOR} ${DESTDIR}${LIBDIR}/libwmdockapps.so
+	install -d ${DESTDIR}${PKGCONFDIR}
+	install -Dm644 mk/wmdockapps.pc ${DESTDIR}${PKGCONFDIR}/
+
+lib-uninstall:
+	rm -f ${DESTDIR}${INCLUDEDIR}/wmdockapps.hh
+	rm -f ${DESTDIR}${LIBDIR}/libwmdockapps.*
+	rm -f ${DESTDIR}${PKGCONFDIR}/wmdockapps.pc
+
+install: lib-install wmdclock-install
+
+uninstall: lib-uninstall wmdclock-uninstall
+
+# dist
+
+dist: clean
+	tar -jcvf wmdockapps-${VERSION}.tar.bz2 --exclude='apps/wmdsample' --exclude='.gitignore' \
+	 	apps doc lib mk configure LICENSE Makefile.in README.md
+
+
+# clean
+
 clean:
-	rm -f libwmdockapps.a wmdsample lib/*.o apps/**/*.o
+	rm -f libwmdockapps.a wmdsample lib/*.o apps/**/*.o mk/wmdockapps.pc

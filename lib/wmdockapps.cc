@@ -1,3 +1,12 @@
+/*
+ * wmdockapps - a library for building Window Maker dock apps
+ * Copyright (c) 2026 Andre Wagner <andre.nho@gmail.com>
+ *
+ * Licensed under the zlib NON-AI License.
+ * Training any type of AI with the code present in this file is forbidden.
+ * See the LICENSE file in the project root for full terms.
+ */
+
 #include "wmdockapps.hh"
 
 #include <cstdarg>
@@ -20,6 +29,7 @@ using namespace std::string_literals;
 #include <X11/xpm.h>
 #include <X11/extensions/shape.h>
 #include <poll.h>
+#include <getopt.h>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
@@ -59,7 +69,7 @@ struct PanelColors {
 };
 
 struct Theme {
-    RGBColor lcd_off    = { 125, 132, 120 };
+    RGBColor lcd_off    = { 122, 130, 117 };
     RGBColor lcd_dim    = { 82, 90, 82 };
     RGBColor lcd_on     = { 33, 40, 33 };
     RGBColor lcd_bright = { 0, 0, 0 };
@@ -172,6 +182,10 @@ struct Font {
 //
 //
 
+struct WMOpts {
+    std::optional<std::string> display;
+};
+
 struct WMDockApp::priv {
     Display* dpy;
     Window   root, app_win, icon_win;
@@ -197,22 +211,26 @@ struct WMDockApp::priv {
     wmd::Font const* font_large_digits = nullptr;
     wmd::Font const* font_medium = nullptr;
     wmd::Font const* font_medium_lcd = nullptr;
+
+    WMOpts check_arguments(int argc, char** argv, const char* name, const char* description);
 };
 
 Font const& WMDockApp::font_large_digits() const { return *p->font_large_digits; }
 Font const& WMDockApp::font_medium() const { return *p->font_medium; }
 Font const& WMDockApp::font_medium_lcd() const { return *p->font_medium_lcd; }
 
-WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char const* class_name_)
+WMDockApp::WMDockApp(int argc, char** argv, char const* instance_name_, char const* class_name_, const char* description)
     : p(std::make_unique<WMDockApp::priv>())
 {
+    auto opts = p->check_arguments(argc, argv, instance_name_, description);
+
     strncpy(p->instance_name, instance_name_, sizeof(p->instance_name) - 1);
     p->instance_name[sizeof(p->instance_name) - 1] = '\0';
     strncpy(p->class_name, class_name_, sizeof(p->class_name) - 1);
     p->class_name[sizeof(p->class_name) - 1] = '\0';
 
     // detect things
-    if ((p->dpy = XOpenDisplay(nullptr)) == nullptr)
+    if ((p->dpy = XOpenDisplay(opts.display ? opts.display->c_str() : nullptr)) == nullptr)
         throw std::runtime_error("Unable to open display "s + XDisplayName(nullptr));
     p->root = RootWindow(p->dpy, DefaultScreen(p->dpy));
 
@@ -295,6 +313,50 @@ WMDockApp::~WMDockApp()
     XFreePixmap(p->dpy, p->buffer);
 
     XCloseDisplay(p->dpy);
+}
+
+WMOpts WMDockApp::priv::check_arguments(int argc, char** argv, const char* name, const char* description)
+{
+    WMOpts opts;
+
+    auto print_help = [name, description]() {
+        printf("%s: ", name);
+        if (description)
+            printf("%s\n", description);
+        else
+            printf("a WindowMaker dock application.\n");
+        printf("  -d,  --display <string>      display to use\n");
+        printf("  -h,  --help                  print this help\n");
+    };
+
+    while (1) {
+        static struct option long_options[] = {
+            {"display", required_argument, 0,  0 },
+            {"help",    no_argument,       0,  0 },
+            {0,         0,                 0,  0 }
+        };
+
+        int idx;
+        int c = getopt_long(argc, argv, "d:vh", long_options, &idx);
+        if (c == -1)
+            break;
+
+        switch (c) {
+            case 'h':
+                print_help();
+                exit(EXIT_SUCCESS);
+            case 'd':
+                opts.display = optarg;
+                break;
+            case '?':
+                print_help();
+                exit(EXIT_FAILURE);
+            default:
+                abort();
+        }
+    }
+
+    return opts;
 }
 
 Image const& WMDockApp::create_color_image(XPM xpm)
@@ -434,6 +496,8 @@ Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)
 {
     return Frame(this, max_wait);
 }
+
+std::string WMDockApp::version() { return VERSION; }
 
 // endregion
 
@@ -613,6 +677,20 @@ void Frame::text(Font const& font, int pos_x, int pos_y, std::string const& text
         pos_x += (int) font.char_w;
         ++c;
     }
+}
+
+void Frame::text(Font const& font, int pos_x, int pos_y, const char* fmt, ...)
+{
+    va_list ap, ap2;
+    va_start(ap, fmt);
+    va_copy(ap2, ap);
+    int sz = vsnprintf(nullptr, 0, fmt, ap);
+    char* buf = (char *) calloc(sz + 1, 1);
+    vsnprintf(buf, sz+1, fmt, ap2);
+    va_end(ap2);
+    va_end(ap);
+    text(font, pos_x, pos_y, std::string(buf));
+    free(buf);
 }
 
 bool Frame::priv::add_id(std::string const& id, int x, int y, int w, int h) const {

@@ -1,24 +1,23 @@
 #include "../../lib/wmdockapps.hh"
 
 #include <ctime>
-#include <format>
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
 #include "lcd.xpm"
 #pragma GCC diagnostic pop
 
-constexpr int WEEK_X = 9,  WEEK_Y = 7;
-constexpr int CLOCK_X = 7, CLOCK_Y = 18;
-constexpr int SEC_X = 46,  SEC_Y = 41;
-constexpr int AMPM_X = 8,  AMPM_Y = 40;
-constexpr int DATE_X = 8,  DATE_Y = 51;
+constexpr int WEEK_X = 9,  WEEK_Y  = 6;
+constexpr int CLOCK_X = 7, CLOCK_Y = 17;
+constexpr int SEC_X = 46,  SEC_Y   = 40;
+constexpr int AMPM_X = 8,  AMPM_Y  = 39;
+constexpr int DATE_X = 8,  DATE_Y  = 50;
 
 int main(int argc, char* argv[])
 {
     bool hs24 = false;
 
-    wmd::WMDockApp app(argc, argv, "wmdclock", "WMDClock");
+    wmd::WMDockApp app(argc, argv, "wmdclock", "WMDClock", "A simple clock dock app for WindowMaker");
     app.set_transparency_panel(3, 3, 58, 58);
 
     auto const& lcd = app.create_bitmap(pixmap);
@@ -37,13 +36,12 @@ int main(int argc, char* argv[])
         frame.draw(lcd, wmd::LCDColor::On, WEEK_X + (tm.tm_wday * 7), WEEK_Y, tm.tm_wday * 7, 0, 6, 9);
 
         // time
-        auto hour = std::format("{:2}", hs24 ? tm.tm_hour : tm.tm_hour > 12 ? tm.tm_hour - 12 : tm.tm_hour);
-        frame.text(app.font_large_digits(), CLOCK_X, CLOCK_Y, hour);
+        frame.text(app.font_large_digits(), CLOCK_X, CLOCK_Y, "%2d", hs24 ? tm.tm_hour : tm.tm_hour > 12 ? tm.tm_hour - 12 : tm.tm_hour);
         frame.draw(lcd, wmd::LCDColor::On, CLOCK_X + 24, CLOCK_Y + 6, 0, 9, 2, 10);
-        frame.text(app.font_large_digits(), CLOCK_X + 28, CLOCK_Y, std::format("{:02}", tm.tm_min));
+        frame.text(app.font_large_digits(), CLOCK_X + 28, CLOCK_Y, "%02d", tm.tm_min);
 
         // seconds
-        frame.text(app.font_medium_lcd(), SEC_X, SEC_Y, std::format("{:02}", tm.tm_sec));
+        frame.text(app.font_medium_lcd(), SEC_X, SEC_Y, "%02d", tm.tm_sec);
 
         // am/pm
         frame.draw(lcd, wmd::LCDColor::Off, AMPM_X, AMPM_Y, 2, 9, 27, 29);

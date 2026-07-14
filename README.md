@@ -1,1 +1,81 @@
 # wmdockapps
+
+`wmdockapps` is a C++ library for building [WindowMaker](https://www.windowmaker.org/) dock apps. The distribution also
+includes a set of apps created with this library.
+
+![Apps](doc/apps.webp)
+
+## Applications included
+
+|                                | Application  | Description               |
+|--------------------------------|--------------|---------------------------|
+| ![wmdclock](doc/wmdclock.webp) | **wmdclock** | A simple 12/24 hour clock |
+
+## Installing
+
+```shell
+./configure     # will tell you which apps you can build with the libraries you have
+make
+sudo make install
+```
+
+## Using the library
+
+The program below will generate this dock app that shows the current time. When clicked, a backlight will light up.
+
+![Example dockapp](doc/wmdsample.webp)
+
+```c++
+#include <wmdockapps.hh>
+
+#include <ctime>
+
+int main(int argc, char* argv[])
+{
+    bool backlight = false;
+
+    // initialize dock
+    wmd::WMDockApp app(argc, argv, "wmdsample", "WMDSample");
+    
+    // set the transparent area
+    // (without setting a transparency, the whole dock background is black)
+    app.set_transparency_panel(3, 3, 58, 58);
+
+    // main loop
+    while (auto frame = app.next_frame()) {
+        
+        // draw panel, if user clicks the panel then the result is true
+        if (frame.panel("#panel", 3, 3, 58, 58, backlight ? wmd::Panel::Backlight : wmd::Panel::Normal))
+            backlight = !backlight;
+
+        // get current time
+        std::time_t t = std::time(nullptr);
+        std::tm tm {};
+        localtime_r(&t, &tm);
+
+        // draw time on LCD
+        frame.text(app.font_large_digits(), 10, 22,"%2d%02d", tm.tm_hour, tm.tm_min);
+        
+        // render the image in the dock
+        frame.render();
+    }
+}
+```
+
+Compile this example with:
+
+```shell
+g++ wmdsample.cc -o wmdsample `pkg-config --cflags --libs wmdockapps`
+```
+
+The library header file [wmdockapps.hh](lib/wmdockapps.hh) contains more information about the methods and types that
+can be used when building the application. Also look at the [included applications source](apps/) for some examples
+on how to use the library.
+
+## Contributing
+
+This project is internally developed, and it's currently not accepting public contributions.
+
+## AI usage
+
+No lines of code in this project were AI generated. This code is forbidden to be used for AI training.

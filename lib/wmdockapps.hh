@@ -1,3 +1,12 @@
+/*
+ * wmdockapps - a library for building Window Maker dock apps
+ * Copyright (c) 2026 Andre Wagner <andre.nho@gmail.com>
+ *
+ * Licensed under the zlib NON-AI License.
+ * Training any type of AI with the code present in this file is forbidden.
+ * See the LICENSE file in the project root for full terms.
+ */
+
 #ifndef WMDOCKAPPS_WMDOCKAPP_HH
 #define WMDOCKAPPS_WMDOCKAPP_HH
 
@@ -47,6 +56,7 @@ public:
     void draw(Bitmap const& bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
     void text(Font const& font, int pos_x, int pos_y, std::string const& text);
+    void text(Font const& font, int pos_x, int pos_y, const char* fmt, ...);
 
     void render();
 
@@ -59,7 +69,7 @@ private:
 
 class WMDockApp {
 public:
-    WMDockApp(int argc, char* argv[], const char* instance_name, const char* class_name);
+    WMDockApp(int argc, char* argv[], const char* instance_name, const char* class_name, const char* description=nullptr);
     ~WMDockApp();
 
     WMD_NON_COPYABLE(WMDockApp)
@@ -79,6 +89,8 @@ public:
     [[nodiscard]] Font const& font_large_digits() const;
     [[nodiscard]] Font const& font_medium() const;
     [[nodiscard]] Font const& font_medium_lcd() const;
+
+    [[nodiscard]] static std::string version();
 
     friend class  Frame;
     friend struct Image;

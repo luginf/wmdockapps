@@ -1,0 +1,9 @@
+
+Name: wmdockapps
+Description: a C++ library that allows the creation of WindowMaker dock apps
+URL: https://codeberg.org/andre_nho/wmdockapps/
+Version: ${version}
+Requires: x11 xpm xext
+Cflags: -I${includedir}
+Libs: -L${libdir} -lwmdockapps
+

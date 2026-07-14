@@ -8,6 +8,19 @@
   - [x] Images
   - [x] Fonts / text
     - [x] Load font as a themed image, and not as image
+- [ ] Release
+  - [x] Reduce exe size (remove format)
+  - [x] Version number
+  - [x] command line arguments
+  - [x] Man page
+  - [x] pkg-config
+  - [x] make install with PREFIX/DESTDIR support — packagers need DESTDIR specifically
+    - install pkg-config
+    - install manpage
+  - [x] make uninstall
+  - [x] make dist
+  - [ ] Distribute package
+  - [ ] Make repo public
 - [ ] Theme management
   - [ ] Themes
   - [ ] Controls, text with custom colors
