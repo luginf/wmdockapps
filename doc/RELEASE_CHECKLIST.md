@@ -14,4 +14,5 @@
 
 ## Dist
 
+- [ ] Create tag
 - [ ] Distribute package
