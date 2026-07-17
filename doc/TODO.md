@@ -3,12 +3,12 @@
   - [x] Initialization
   - [x] Sample app
 - [x] Events
-- [ ] Drawing
+- [x] Drawing
   - [x] Panel
   - [x] Images
   - [x] Fonts / text
     - [x] Load font as a themed image, and not as image
-- [ ] Release
+- [x] Release
   - [x] Reduce exe size (remove format)
   - [x] Version number
   - [x] command line arguments
@@ -19,12 +19,26 @@
     - install manpage
   - [x] make uninstall
   - [x] make dist
-  - [ ] Distribute package
-  - [ ] Make repo public
-- [ ] Theme management
-  - [ ] Themes
+  - [x] Distribute package
+  - [x] Make repo public
+- [x] Theme management
+  - [x] Themes
+    - [x] Load default config
+    - [x] Load home config
+    - [x] Add option to choose config file
+    - [x] Load all themes
+    - [x] Add option to choose default_theme
+    - [x] Add additional themes
+    - [x] Kill command to reload config
+  - [ ] Improve theme
+    - [ ] LCD image + LCD Bitmap - load on demand (image + bitmap)
+      - Move bitmap creation from XPM to Image (instead of WMDockApps)
+    - [ ] Automatically calculate colors
   - [ ] Controls, text with custom colors
   - [ ] Create additional fonts
+  - [ ] Additional command lines
+  - [ ] Auto-generate man pages
+  - [ ] Add static to pkgconfig
 - [ ] Controls
   - [ ] Buttons
   - [ ] Graph (horizontal bar)

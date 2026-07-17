@@ -1,4 +1,4 @@
-#include "../../lib/wmdockapps.hh"
+#include "wmdockapps.hh"
 
 #include <ctime>
 
@@ -17,7 +17,7 @@ int main(int argc, char* argv[])
 {
     bool hs24 = false;
 
-    wmd::WMDockApp app(argc, argv, "wmdclock", "WMDClock", "A simple clock dock app for WindowMaker");
+    wmd::WMDockApp app(argc, argv, {}, "wmdclock", "A simple clock dock app for WindowMaker");
     app.set_transparency_panel(3, 3, 58, 58);
 
     auto const& lcd = app.create_bitmap(pixmap);

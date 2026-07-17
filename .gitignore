@@ -8,3 +8,5 @@ wmdclock
 !apps/wmdclock
 libwmdockapps.so.*
 mk/wmdockapps.pc
+*.tar.bz2
+/wmdocksapp-

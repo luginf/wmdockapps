@@ -1,11 +1,25 @@
-#include "../../lib/wmdockapps.hh"
+#include "wmdockapps.hh"
+
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wwrite-strings"
+#include "lcd.xpm"
+#include "bitmap.xpm"
+#pragma GCC diagnostic pop
 
 int main(int argc, char* argv[])
 {
-    bool backlight = false;
+    std::vector<wmd::Panel> panels = {
+        wmd::Panel::Normal,
+        wmd::Panel::Backlight,
+        wmd::Panel::Warning,
+        wmd::Panel::Error,
+    };
+    size_t panel = 0;
 
     // initialize dock
-    wmd::WMDockApp app(argc, argv, "wmdsample", "WMDSample");
+    wmd::WMDockApp app(argc, argv, {}, "wmdsample");
+    auto const& image = app.create_themed_image(lcd);
+    auto const& bitmap_ = app.create_bitmap(bitmap);
 
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)
@@ -15,8 +29,11 @@ int main(int argc, char* argv[])
     while (auto frame = app.next_frame()) {
 
         // draw panel, if user clicks the panel then the result is true
-        if (frame.panel("#panel", 3, 3, 58, 58, backlight ? wmd::Panel::Backlight : wmd::Panel::Normal))
-            backlight = !backlight;
+        if (frame.panel("#panel", 3, 3, 58, 58, panels[panel])) {
+            panel++;
+            if (panel == 4)
+                panel = 0;
+        }
 
         // get current time
         std::time_t t = std::time(nullptr);
@@ -24,7 +41,12 @@ int main(int argc, char* argv[])
         localtime_r(&t, &tm);
 
         // draw time on LCD
-        frame.text(app.font_large_digits(), 10, 22,"%2d%02d", tm.tm_hour, tm.tm_min);
+        frame.text(app.font_large_digits(), 10, 12,"%2d%02d", tm.tm_hour, tm.tm_min);
+        frame.draw(image, 10, 40);
+        frame.draw(bitmap_, wmd::LCDColor::Off, 10, 50);
+        frame.draw(bitmap_, wmd::LCDColor::Dim, 15, 50);
+        frame.draw(bitmap_, wmd::LCDColor::On, 20, 50);
+        frame.draw(bitmap_, wmd::LCDColor::Bright, 25, 50);
 
         // render the image in the dock
         frame.render();
