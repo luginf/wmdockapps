@@ -31,8 +31,9 @@
     - [x] Add additional themes
     - [x] Kill command to reload config
   - [ ] Improve theme
-    - [ ] LCD image + LCD Bitmap - load on demand (image + bitmap)
+    - [x] LCD image + LCD Bitmap - load on demand (image + bitmap)
       - Move bitmap creation from XPM to Image (instead of WMDockApps)
+    - [ ] Create XPM mask when the image is created
     - [ ] Automatically calculate colors
   - [ ] Controls, text with custom colors
   - [ ] Create additional fonts

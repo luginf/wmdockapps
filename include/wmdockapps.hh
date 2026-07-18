@@ -30,9 +30,8 @@ namespace wmd {
 
 using XPM = char**;
 
-struct Image;
-struct Bitmap;
-struct Font;
+class Image;
+class Font;
 
 //
 // main functions
@@ -54,9 +53,11 @@ public:
     void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
     [[nodiscard]] bool draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    [[nodiscard]] bool draw(std::string const& id, Bitmap const* bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] bool draw(std::string const& id, Image const* image, Panel panel, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] bool draw(std::string const& id, Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    void draw(Bitmap const* bitmap, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const* image, Panel panel, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
     void text(Font const* font, int pos_x, int pos_y, std::string const& text);
     void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
@@ -66,7 +67,6 @@ public:
 private:
     explicit Frame(class WMDockApp* app, std::chrono::milliseconds max_wait_in_ms);
     friend class WMDockApp;
-
     WMD_PIMPL
 };
 
@@ -85,11 +85,11 @@ public:
     WMD_NON_COPYABLE(WMDockApp)
     WMD_DEFAULT_MOVEABLE(WMDockApp)
 
-    Image const*  create_color_image(XPM xpm);
-    Image const*  create_themed_image(XPM xpm);
-    Bitmap const* create_bitmap(XPM xpm);
-    Font const*   create_font(XPM image_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
-    Font const*   create_font(XPM image_xpm, uint8_t char_start, size_t char_w);
+    Image const* create_color_image(XPM xpm);
+    Image const* create_lcd_image(XPM xpm);
+    Image const* create_lcd_bitmap(XPM xpm);
+    Font const*  create_font(XPM image_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
+    Font const*  create_font(XPM image_xpm, uint8_t char_start, size_t char_w);
 
     void set_transparency_mask(XPM xpm);
     void set_transparency_panel(int x, int y, int w, int h);
@@ -102,9 +102,7 @@ public:
 
     [[nodiscard]] static std::string version();
 
-    friend class  Frame;
-    friend struct Image;
-
+    friend class Frame;
     WMD_PIMPL
 };
 

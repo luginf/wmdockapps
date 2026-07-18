@@ -1,4 +1,4 @@
-#include "wmdockapps.hh"
+#include "../../include/wmdockapps.hh"
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
@@ -18,8 +18,8 @@ int main(int argc, char* argv[])
 
     // initialize dock
     wmd::WMDockApp app(argc, argv, {}, "wmdsample");
-    auto const& image = app.create_themed_image(lcd);
-    auto const& bitmap_ = app.create_bitmap(bitmap);
+    auto const& image = app.create_lcd_image(lcd);
+    auto const& bitmap_ = app.create_lcd_bitmap(bitmap);
 
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)
@@ -43,10 +43,10 @@ int main(int argc, char* argv[])
         // draw time on LCD
         frame.text(app.font_large_digits(), 10, 12,"%2d%02d", tm.tm_hour, tm.tm_min);
         frame.draw(image, 10, 40);
-        frame.draw(bitmap_, wmd::LCDColor::Off, 10, 50);
-        frame.draw(bitmap_, wmd::LCDColor::Dim, 15, 50);
-        frame.draw(bitmap_, wmd::LCDColor::On, 20, 50);
-        frame.draw(bitmap_, wmd::LCDColor::Bright, 25, 50);
+        frame.draw(bitmap_, panels[panel], wmd::LCDColor::Off, 10, 50);
+        frame.draw(bitmap_, panels[panel], wmd::LCDColor::Dim, 15, 50);
+        frame.draw(bitmap_, panels[panel], wmd::LCDColor::On, 20, 50);
+        frame.draw(bitmap_, panels[panel], wmd::LCDColor::Bright, 25, 50);
 
         // render the image in the dock
         frame.render();

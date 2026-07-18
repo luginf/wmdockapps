@@ -1,32 +1,67 @@
 #ifndef WMDOCKAPPS_IMAGE_HH
 #define WMDOCKAPPS_IMAGE_HH
 
-#include "wmdockapps.hh"
+#include <X11/Xlib.h>
 
 #include <utility>
-#include <X11/Xlib.h>
+#include <unordered_map>
+
+#include "config.hh"
+#include "wmdockapps.hh"
 
 namespace wmd {
 
-struct Image {
-    Image(Display* dpy, XPM xpm);
-    ~Image();
+class Image {
+public:
+    Image(Display* dpy, XPM xpm) : dpy_(dpy), xpm_(xpm) {}
+    virtual ~Image();
 
     WMD_NON_COPYABLE(Image)
     WMD_NON_MOVEABLE(Image)
 
-    Pixmap image = None;
-    Pixmap mask  = None;
+    [[nodiscard]] virtual Pixmap image(Theme const& theme, Panel panel, LCDColor color) const = 0;
+
+    Pixmap mask = None;
     unsigned int w = 0, h = 0;
 
+protected:
+    Display* dpy_;
+    XPM      xpm_;
+};
+
+class ImageColor : public Image {
+public:
+    ImageColor(Display* dpy, XPM xpm);
+    ~ImageColor() override;
+
+    [[nodiscard]] Pixmap image(Theme const& theme, Panel panel, LCDColor color) const override;
 private:
-    Display* dpy;
+    Pixmap pixmap;
 };
 
-struct Bitmap {
-    Image const *off, *dim, *on, *bright;
+class ImageLCD : public Image {
+public:
+    ImageLCD(Display* dpy, XPM xpm);
+    ~ImageLCD() override;
+
+    [[nodiscard]] Pixmap image(Theme const& theme, Panel panel, LCDColor color) const override;
+private:
+    mutable std::unordered_map<Panel, Pixmap> pixmaps_;
 };
 
+struct PanelLCDColorHash {
+    size_t operator()(const std::pair<Panel, LCDColor>& p) const noexcept { return (static_cast<size_t>(p.first) << 16) ^  static_cast<size_t>(p.second); }
+};
+
+class BitmapLCD : public Image {
+public:
+    BitmapLCD(Display* dpy, XPM xpm);
+    ~BitmapLCD() override;
+
+    [[nodiscard]] Pixmap image(Theme const& theme, Panel panel, LCDColor color) const override;
+private:
+    mutable std::unordered_map<std::pair<Panel, LCDColor>, Pixmap, PanelLCDColorHash> pixmaps_;
+};
 
 } // wmd
 

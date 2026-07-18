@@ -50,6 +50,19 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
         throw std::runtime_error("Unable to open display "s + XDisplayName(nullptr));
     p->root = RootWindow(p->dpy, DefaultScreen(p->dpy));
 
+    /*
+    // activate debugging
+    XSynchronize(p->dpy, True);
+    XSetErrorHandler([](Display* d, XErrorEvent* e) -> int {
+        char buf[256];
+        XGetErrorText(d, e->error_code, buf, sizeof(buf));
+        fprintf(stderr, "X error: %s, resource=0x%lx, opcode=%d\n",
+            buf, e->resourceid, e->request_code);
+        abort();  // get a core/backtrace at the exact call site
+        return 0;
+    });
+    */
+
     // create windows
     p->app_win = XCreateSimpleWindow(p->dpy, p->root, 1, 1, p->size, p->size, 0, 0, 0);
     p->icon_win = XCreateSimpleWindow(p->dpy, p->app_win, 0, 0, p->size, p->size, 0, 0, 0);
@@ -120,7 +133,6 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
 
 WMDockApp::~WMDockApp()
 {
-    p->bitmaps.clear();
     p->images.clear();
     p->fonts.clear();
 
@@ -133,94 +145,17 @@ WMDockApp::~WMDockApp()
 
 Image const* WMDockApp::create_color_image(XPM xpm)
 {
-    return p->images.emplace_back(new Image(p->dpy, xpm)).get();
+    return p->images.emplace_back(new ImageColor(p->dpy, xpm)).get();
 }
 
-Image const* WMDockApp::create_themed_image(XPM xpm)
+Image const* WMDockApp::create_lcd_image(XPM xpm)
 {
-    unsigned int w, h, p_, n_colors;
-    sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p_);
-    if (n_colors != 5) {
-        fprintf(stderr, "Theme LCDs should always have 5 colors: background, off, dim, on and bright.");
-        abort();
-    }
-
-    RGBColor colors[] = {
-        p->config.theme().panel_normal.lcd_off,
-        p->config.theme().panel_normal.lcd_dim,
-        p->config.theme().panel_normal.lcd_on,
-        p->config.theme().panel_normal.lcd_bright
-    };
-
-    // copy XPM
-    char** new_xpm = (char **) calloc(h + n_colors + 1, sizeof(char *));
-    for (size_t i = 0; i < (h + n_colors + 1); ++i) {
-        if (i == 1) {
-            new_xpm[i] = (char *) calloc(9, 1);
-            sprintf(new_xpm[i], "%c\tc None", xpm[i][0]);
-        } else if (i >= 2 && i <= 5) {
-            new_xpm[i] = (char *) calloc(12, 1);
-            sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], colors[i-2].r, colors[i-2].g, colors[i-2].b);
-        } else {
-            new_xpm[i] = (char *) calloc(1, strlen(xpm[i]) + 1);
-            strcpy(new_xpm[i], xpm[i]);
-        }
-    }
-
-    // create image
-    Image const* image = p->images.emplace_back(new Image(p->dpy, new_xpm)).get();
-
-    // free XPM
-    for (size_t i = 0; i < (h + n_colors + 1); ++i)
-        free(new_xpm[i]);
-    free(new_xpm);
-
-    return image;
+    return p->images.emplace_back(new ImageLCD(p->dpy, xpm)).get();
 }
 
-Bitmap const* WMDockApp::create_bitmap(XPM xpm_)
+Image const* WMDockApp::create_lcd_bitmap(XPM xpm)
 {
-    auto bitmap = [this](XPM xpm, RGBColor const& fg) -> Image const* {
-
-        unsigned int w, h, p_, n_colors;
-        sscanf(xpm[0], "%u %u %u %u", &w, &h, &n_colors, &p_);
-        if (n_colors != 2) {
-            fprintf(stderr, "Bitmap LCDs should always have 2 colors: background and foreground.");
-            abort();
-        }
-
-        // copy XPM
-        char** new_xpm = (char **) calloc(h + n_colors + 1, sizeof(char *));
-        for (size_t i = 0; i < (h + n_colors + 1); ++i) {
-            if (i == 1) {
-                new_xpm[i] = (char *) calloc(9, 1);
-                sprintf(new_xpm[i], "%c\tc None", xpm[i][0]);
-            } else if (i == 2) {
-                new_xpm[i] = (char *) calloc(12, 1);
-                sprintf(new_xpm[i], "%c\tc #%02X%02X%02X", xpm[i][0], fg.r, fg.g, fg.b);
-            } else {
-                new_xpm[i] = (char *) calloc(1, strlen(xpm[i]) + 1);
-                strcpy(new_xpm[i], xpm[i]);
-            }
-        }
-
-        // create image
-        auto image = p->images.emplace_back(std::make_unique<Image>(p->dpy, new_xpm)).get();
-
-        // free XPM
-        for (size_t i = 0; i < (h + n_colors + 1); ++i)
-            free(new_xpm[i]);
-        free(new_xpm);
-
-        return image;
-    };
-
-    return p->bitmaps.emplace_back(new Bitmap {
-        bitmap(xpm_, p->config.theme().panel_normal.lcd_off),
-        bitmap(xpm_, p->config.theme().panel_normal.lcd_dim),
-        bitmap(xpm_, p->config.theme().panel_normal.lcd_on),
-        bitmap(xpm_, p->config.theme().panel_normal.lcd_bright),
-    }).get();
+    return p->images.emplace_back(std::make_unique<BitmapLCD>(p->dpy, xpm)).get();
 }
 
 Font const* WMDockApp::create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
@@ -243,7 +178,6 @@ void WMDockApp::set_transparency_mask(XPM xpm)
     if (XpmCreatePixmapFromData(p->dpy, p->root, xpm, &pixmap, &p->clip_mask, &attr) != XpmSuccess)
         throw std::runtime_error("Could not load XPM pixmap.");
     XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
-
 }
 
 void WMDockApp::set_transparency_panel(int x, int y, int w, int h)

@@ -1,4 +1,4 @@
-#include "wmdockapps.hh"
+#include "../../include/wmdockapps.hh"
 
 #include <ctime>
 
@@ -20,7 +20,7 @@ int main(int argc, char* argv[])
     wmd::WMDockApp app(argc, argv, {}, "wmdclock", "A simple clock dock app for WindowMaker");
     app.set_transparency_panel(3, 3, 58, 58);
 
-    auto const& lcd = app.create_bitmap(pixmap);
+    auto const& lcd = app.create_lcd_bitmap(pixmap);
 
     while (auto frame = app.next_frame()) {
         if (frame.panel("#panel", 3, 3, 58, 58))
@@ -32,24 +32,24 @@ int main(int argc, char* argv[])
         localtime_r(&t, &tm);
 
         // weekday
-        frame.draw(lcd, wmd::LCDColor::Off, WEEK_X, WEEK_Y, 0, 0, 48, 9);
-        frame.draw(lcd, wmd::LCDColor::On, WEEK_X + (tm.tm_wday * 7), WEEK_Y, tm.tm_wday * 7, 0, 6, 9);
+        frame.draw(lcd, wmd::Panel::Normal, wmd::LCDColor::Off, WEEK_X, WEEK_Y, 0, 0, 48, 9);
+        frame.draw(lcd, wmd::Panel::Normal, wmd::LCDColor::On, WEEK_X + (tm.tm_wday * 7), WEEK_Y, tm.tm_wday * 7, 0, 6, 9);
 
         // time
         frame.text(app.font_large_digits(), CLOCK_X, CLOCK_Y, "%2d", hs24 ? tm.tm_hour : tm.tm_hour > 12 ? tm.tm_hour - 12 : tm.tm_hour);
-        frame.draw(lcd, wmd::LCDColor::On, CLOCK_X + 24, CLOCK_Y + 6, 0, 9, 2, 10);
+        frame.draw(lcd, wmd::Panel::Normal, wmd::LCDColor::On, CLOCK_X + 24, CLOCK_Y + 6, 0, 9, 2, 10);
         frame.text(app.font_large_digits(), CLOCK_X + 28, CLOCK_Y, "%02d", tm.tm_min);
 
         // seconds
         frame.text(app.font_medium_lcd(), SEC_X, SEC_Y, "%02d", tm.tm_sec);
 
         // am/pm
-        frame.draw(lcd, wmd::LCDColor::Off, AMPM_X, AMPM_Y, 2, 9, 27, 29);
+        frame.draw(lcd, wmd::Panel::Normal, wmd::LCDColor::Off, AMPM_X, AMPM_Y, 2, 9, 27, 29);
         if (!hs24) {
             if (tm.tm_hour <= 12)
-                frame.draw(lcd, wmd::LCDColor::On, AMPM_X, AMPM_Y, 2, 9, 13, 29);
+                frame.draw(lcd, wmd::Panel::Normal, wmd::LCDColor::On, AMPM_X, AMPM_Y, 2, 9, 13, 29);
             else
-                frame.draw(lcd, wmd::LCDColor::On, AMPM_X + 14, AMPM_Y, 16, 9, 13, 29);
+                frame.draw(lcd, wmd::Panel::Normal, wmd::LCDColor::On, AMPM_X + 14, AMPM_Y, 16, 9, 13, 29);
         }
 
         // day of the month

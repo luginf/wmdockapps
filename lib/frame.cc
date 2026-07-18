@@ -127,7 +127,7 @@ void Frame::panel(int x, int y, int w, int h, Panel type)
     (void) panel("", x, y, w, h, type);
 }
 
-bool Frame::draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+bool Frame::draw(std::string const& id, Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     auto dpy = p->app->p->dpy;
     auto gc = p->app->p->gc;
@@ -137,34 +137,37 @@ bool Frame::draw(std::string const& id, Image const* image, int pos_x, int pos_y
         XSetClipMask(dpy, gc, image->mask);
         XSetClipOrigin(dpy, gc, pos_x - src_x, pos_y - src_y);
     }
-    XCopyArea(dpy, image->image, buffer, gc, src_x, src_y, w ? w : (image->w - src_x), h ? h : (image->h - src_y), pos_x, pos_y);
+
+    Pixmap src = image->image(p->app->p->config.theme(), panel, color);
+    XCopyArea(dpy, src, buffer, gc, src_x, src_y, w ? w : (image->w - src_x), h ? h : (image->h - src_y), pos_x, pos_y);
     XSetClipMask(dpy, gc, None);
 
     return p->add_id(id, pos_x, pos_y, (image->w - src_x), h ? h : (image->h - src_y));
 }
 
-bool
-Frame::draw(std::string const& id, Bitmap const* bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y,
-    int w, int h)
+bool Frame::draw(std::string const& id, Image const* image, Panel panel, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    switch (color) {
-        case LCDColor::Off:     return draw(id, bitmap->off, pos_x, pos_y, src_x, src_y, w, h);
-        case LCDColor::Dim:     return draw(id, bitmap->dim, pos_x, pos_y, src_x, src_y, w, h);
-        case LCDColor::On:      return draw(id, bitmap->on, pos_x, pos_y, src_x, src_y, w, h);
-        case LCDColor::Bright:  return draw(id, bitmap->bright, pos_x, pos_y, src_x, src_y, w, h);
-        default:
-            abort();
-    }
+    return draw(id, image, panel, LCDColor::On, pos_x, pos_y, src_x, src_y, w, h);
+}
+
+bool Frame::draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+{
+    return draw(id, image, Panel::Normal, LCDColor::On, pos_x, pos_y, src_x, src_y, w, h);
+}
+
+void Frame::draw(Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+{
+    (void) draw("", image, panel, color, pos_x, pos_y, src_x, src_y, w, h);
+}
+
+void Frame::draw(Image const* image, Panel panel, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+{
+    (void) draw("", image, panel, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::draw(Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     (void) draw("", image, pos_x, pos_y, src_x, src_y, w, h);
-}
-
-void Frame::draw(Bitmap const* bitmap, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
-{
-    (void) draw("", bitmap, color, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::text(Font const* font, int pos_x, int pos_y, std::string const& text)

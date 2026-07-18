@@ -33,7 +33,6 @@ struct WMDockApp::priv
     std::vector<WidgetRect> ids {}; // ids drawn in the last frame
 
     std::vector<std::unique_ptr<wmd::Image>> images {};
-    std::vector<std::unique_ptr<wmd::Bitmap>> bitmaps {};
     std::vector<std::unique_ptr<wmd::Font>> fonts {};
 
     wmd::Font const* font_large_digits = nullptr;

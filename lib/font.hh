@@ -9,8 +9,8 @@ namespace wmd {
 struct Font {
 
     Font(class WMDockApp* app, XPM image_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
-        :image(app->create_themed_image(image_xpm)),
-         null_char(null_char_xpm ? app->create_themed_image(null_char_xpm) : image),
+        :image(app->create_lcd_image(image_xpm)),
+         null_char(null_char_xpm ? app->create_lcd_image(null_char_xpm) : image),
          char_start(char_start_),
          char_w(char_w_),
          has_null_char(null_char_xpm)
