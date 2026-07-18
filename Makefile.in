@@ -17,7 +17,7 @@ MANDIR     ?= /usr/share/man/man1
 PKGCONFDIR ?= /usr/share/pkgconfig
 CONFIGDIR  ?= $(PREFIX)/etc
 
-CPPFLAGS ?= -O2 -MMD -D_GNU_SOURCE -fPIC -Ilib -Iinclude -DVERSION="\"${VERSION}\"" -DCONFIGDIR="\"${CONFIGDIR}\"" -ffunction-sections -fdata-sections $(shell pkg-config --cflags ${PC_REQ})
+CPPFLAGS ?= -O2 -MMD -D_GNU_SOURCE -fPIC -Ilib -Iinclude -isystem lib/contrib -DVERSION="\"${VERSION}\"" -DCONFIGDIR="\"${CONFIGDIR}\"" -ffunction-sections -fdata-sections $(shell pkg-config --cflags ${PC_REQ})
 CXXFLAGS ?= -std=c++23 @mk/WARNINGS
 LDFLAGS  ?= -Wl,--gc-sections $(shell pkg-config --libs ${PC_REQ})
 
@@ -35,7 +35,7 @@ endif
 
 # library
 
-LIB = lib/wmdockapp.o lib/frame.o lib/image.o lib/config.o lib/contrib/tomlc17.o
+LIB = lib/wmdockapp.o lib/frame.o lib/image.o lib/config.o lib/theme.o lib/contrib/tomlc17.o
 DEPS := $(LIB:.o=.d)
 
 all: libwmdockapps.a libwmdockapps.so.${VERSION} wmdclock

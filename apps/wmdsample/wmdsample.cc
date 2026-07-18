@@ -29,11 +29,9 @@ int main(int argc, char* argv[])
     while (auto frame = app.next_frame()) {
 
         // draw panel, if user clicks the panel then the result is true
-        if (frame.panel("#panel", 3, 3, 58, 58, panels[panel])) {
-            panel++;
-            if (panel == 4)
-                panel = 0;
-        }
+        bool next_panel = false;
+        if (frame.panel("#panel", 3, 3, 58, 58, panels[panel]))
+            next_panel = true;
 
         // get current time
         std::time_t t = std::time(nullptr);
@@ -41,8 +39,8 @@ int main(int argc, char* argv[])
         localtime_r(&t, &tm);
 
         // draw time on LCD
-        frame.text(app.font_large_digits(), 10, 12,"%2d%02d", tm.tm_hour, tm.tm_min);
-        frame.draw(image, 10, 40);
+        frame.text(app.font_large_digits(), panels[panel], 10, 12, "%2d%02d", tm.tm_hour, tm.tm_min);
+        frame.draw(image, panels[panel], 10, 40);
         frame.draw(bitmap_, panels[panel], wmd::LCDColor::Off, 10, 50);
         frame.draw(bitmap_, panels[panel], wmd::LCDColor::Dim, 15, 50);
         frame.draw(bitmap_, panels[panel], wmd::LCDColor::On, 20, 50);
@@ -50,5 +48,12 @@ int main(int argc, char* argv[])
 
         // render the image in the dock
         frame.render();
+
+        // update
+        if (next_panel) {
+            panel++;
+            if (panel == 4)
+                panel = 0;
+        }
     }
 }

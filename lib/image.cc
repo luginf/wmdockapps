@@ -9,8 +9,7 @@ namespace wmd {
 // helper functions
 //
 
-#define SPRINTF(fmt, ...) [this](){ char buf[40]; snprintf(buf, sizeof buf, fmt, __VA_ARGS__); return std::string(buf); }()
-#define SPRINTV(capt, fmt, ...) [this, capt](){ char buf[40]; snprintf(buf, sizeof buf, fmt, __VA_ARGS__); return std::string(buf); }()
+#define SPRINTF(fmt, ...) [&](){ char buf[40]; snprintf(buf, sizeof buf, fmt, __VA_ARGS__); return std::string(buf); }()
 
 using Replacements = std::unordered_map<size_t, std::string>;
 
@@ -129,17 +128,13 @@ Pixmap ImageLCD::image(Theme const& theme, Panel panel, [[maybe_unused]] LCDColo
         abort();
     }
 
-    auto const& off    = theme.panel_normal.lcd_off;
-    auto const& dim    = theme.panel_normal.lcd_dim;
-    auto const& on     = theme.panel_normal.lcd_on;
-    auto const& bright = theme.panel_normal.lcd_bright;
-
+    PanelColors const& pc = theme.panel_colors(panel);
     XPM new_xpm = transform_xpm(xpm_, {
         { 1, SPRINTF("%c\tc None", xpm_[1][0]) },
-        { 2, SPRINTV(off,    "%c\tc #%02X%02X%02X", xpm_[2][0], off.r, off.g, off.b) },
-        { 3, SPRINTV(dim,    "%c\tc #%02X%02X%02X", xpm_[3][0], dim.r, dim.g, dim.b) },
-        { 4, SPRINTV(on,     "%c\tc #%02X%02X%02X", xpm_[4][0], on.r, on.g, on.b) },
-        { 5, SPRINTV(bright, "%c\tc #%02X%02X%02X", xpm_[5][0], bright.r, bright.g, bright.b) },
+        { 2, SPRINTF("%c\tc #%02X%02X%02X", xpm_[2][0], pc.lcd_off.r, pc.lcd_off.g, pc.lcd_off.b) },
+        { 3, SPRINTF("%c\tc #%02X%02X%02X", xpm_[3][0], pc.lcd_dim.r, pc.lcd_dim.g, pc.lcd_dim.b) },
+        { 4, SPRINTF("%c\tc #%02X%02X%02X", xpm_[4][0], pc.lcd_on.r, pc.lcd_on.g, pc.lcd_on.b) },
+        { 5, SPRINTF("%c\tc #%02X%02X%02X", xpm_[5][0], pc.lcd_bright.r, pc.lcd_bright.g, pc.lcd_bright.b) },
     });
 
     auto t = load_image(dpy_, new_xpm);
@@ -187,28 +182,10 @@ Pixmap BitmapLCD::image(Theme const& theme, Panel panel, LCDColor color) const
         abort();
     }
 
-    // find panel and colors
-    PanelColors const* pc;
-    switch (panel) {
-        case Panel::Normal:     pc = &theme.panel_normal;    break;
-        case Panel::Backlight:  pc = &theme.panel_backlight; break;
-        case Panel::Warning:    pc = &theme.panel_warning;   break;
-        case Panel::Error:      pc = &theme.panel_error;     break;
-        default: abort();
-    }
-
-    RGBColor fg;
-    switch (color) {
-        case LCDColor::Off:     fg = pc->lcd_off; break;
-        case LCDColor::Dim:     fg = pc->lcd_dim; break;
-        case LCDColor::On:      fg = pc->lcd_on; break;
-        case LCDColor::Bright:  fg = pc->lcd_bright; break;
-        default: abort();
-    }
-
+    RGBColor fg = theme.color(panel, color);
     XPM new_xpm = transform_xpm(xpm_, {
         { 1, SPRINTF("%c\tc None", xpm_[1][0]) },
-        { 2, SPRINTV(fg, "%c\tc #%02X%02X%02X", xpm_[2][0], fg.r, fg.g, fg.b) },
+        { 2, SPRINTF("%c\tc #%02X%02X%02X", xpm_[2][0], fg.r, fg.g, fg.b) },
     });
 
     auto t = load_image(dpy_, new_xpm);

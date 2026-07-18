@@ -61,6 +61,8 @@ public:
 
     void text(Font const* font, int pos_x, int pos_y, std::string const& text);
     void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
+    void text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text);
+    void text(Font const* font, Panel panel, int pos_x, int pos_y, const char* fmt, ...);
 
     void render();
 

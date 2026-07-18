@@ -3,6 +3,8 @@
 #include <cstring>
 #include <getopt.h>
 
+#include "tomlc17.h"
+
 namespace wmd {
 
 Config::Config(int argc, char** argv, char const* name, char const* description)
@@ -79,83 +81,24 @@ void Config::read_config_files(std::optional<std::string> alternate_path)
 
 void Config::read_config_file(std::string const& path)
 {
-    /*
     toml_result_t r = toml_parse_file_ex(path.c_str());
     if (!r.ok) {
         // fprintf(stderr, "%s -- skipping file\n", r.errmsg);
         return;
     }
 
-    //
     // user options
-    //
-
     if (auto v = toml_seek(r.toptab, "wmdockapps.default_theme"); v.type == TOML_STRING)
         default_theme = v.u.s;
 
-    //
     // themes
-    //
-
-    auto field_incorrect_value = [path](const char* theme_name, const char* field_name) {
-        fprintf(stderr, "Field 'theme.%s.%s' is incorrectly formatted in file '%s' -- skipping it.\n", theme_name, field_name, path.c_str());
-    };
-
-    auto set_color = [field_incorrect_value](RGBColor& color, toml_datum_t const& t, std::string const& theme_name, const char* field_name) {
-        auto node = toml_seek(t, field_name);
-        if (node.type == TOML_UNKNOWN)
-            return;
-        if (node.type != TOML_STRING || strlen(node.u.s) != 7 || node.u.s[0] != '#')
-            field_incorrect_value(theme_name.c_str(), field_name);
-        std::string str = node.u.s;
-        for (size_t i = 1; i <= 6; ++i)
-            if (!isalnum(str[i]))
-                field_incorrect_value(theme_name.c_str(), field_name);
-        color = {
-            .r = (uint8_t) stoul(str.substr(1, 2), nullptr, 16),
-            .g = (uint8_t) stoul(str.substr(3, 2), nullptr, 16),
-            .b = (uint8_t) stoul(str.substr(5, 2), nullptr, 16),
-        };
-    };
-
-    auto set_panel = [set_color](PanelColors& panel, toml_datum_t const& tt, std::string const& theme_name, const char* panel_type) {
-        auto node = toml_seek(tt, panel_type);
-        if (node.type != TOML_TABLE)
-            return;
-        set_color(panel.bevel_dark_1, node, theme_name, "bevel_dark_1");
-        set_color(panel.bevel_dark_2, node, theme_name, "bevel_dark_2");
-        set_color(panel.bevel_dark_3, node, theme_name, "bevel_dark_3");
-        set_color(panel.bevel_dark_4, node, theme_name, "bevel_dark_4");
-        set_color(panel.bevel_light, node, theme_name, "bevel_light");
-        set_color(panel.bg, node, theme_name, "bg");
-    };
-
     auto themes = toml_seek(r.toptab, "theme");
-    for (int i = 0; i < themes.u.tab.size; ++i) {
-        std::string theme_name = themes.u.tab.key[i];
-        auto t = themes.u.tab.value[i];
-        Theme theme;
+    if (themes.type == TOML_TABLE)
+        Theme::load_themes_from_toml(themes, path, themes_);
 
-        if (t.type == TOML_TABLE) {
-            set_color(theme.lcd_off,    t, default_theme, "lcd_off");
-            set_color(theme.lcd_dim,    t, default_theme, "lcd_dim");
-            set_color(theme.lcd_on,     t, default_theme, "lcd_on");
-            set_color(theme.lcd_bright, t, default_theme, "lcd_bright");
-            if (auto tt = toml_seek(t, "panel"); tt.type == TOML_TABLE) {
-                set_panel(theme.panel_normal,    tt, default_theme, "normal");
-                set_panel(theme.panel_backlight, tt, default_theme, "backlight");
-                set_panel(theme.panel_warning,   tt, default_theme, "warning");
-                set_panel(theme.panel_error,     tt, default_theme, "error");
-            }
-        }
-
-        themes_.emplace(theme_name, std::move(theme));
-    }
-
+    // done
     printf("config file loaded from %s\n", path.c_str());
-
     toml_free(r);
-     */
 }
 
 void Config::reconcile_theme()
@@ -170,6 +113,8 @@ again:
 
     selected_theme_ = it->second;
     themes_.clear();  // not needed anymore, remove from memory
+
+    selected_theme_.calculate_missing_colors();
 }
 
 }

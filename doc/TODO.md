@@ -30,24 +30,28 @@
     - [x] Add option to choose default_theme
     - [x] Add additional themes
     - [x] Kill command to reload config
-  - [ ] Improve theme
+  - [x] Improve theme
     - [x] LCD image + LCD Bitmap - load on demand (image + bitmap)
       - Move bitmap creation from XPM to Image (instead of WMDockApps)
-    - [ ] Create XPM mask when the image is created
-    - [ ] Automatically calculate colors
-  - [ ] Controls, text with custom colors
-  - [ ] Create additional fonts
-  - [ ] Additional command lines
-  - [ ] Auto-generate man pages
+    - [x] Create XPM mask when the image is created
+    - [x] Automatically calculate colors
+    - [x] Load TOML theme
+    - [x] Bug: why screen flickers when changing theme?
+  - [ ] Argument parsing
+  - [ ] Auto-generate man pages (?)
   - [ ] Add static to pkgconfig
+- [ ] Create additional fonts
+- [ ] Draw with custom colors
+  - [ ] Primitives
+  - [ ] Text
 - [ ] Controls
   - [ ] Buttons
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)
   - [ ] Slider
-- [ ] Drawing (lines, colors, etc)
-- [ ] Argument parsing
-- [ ] Readme
+- [ ] Improve documentation
+  - [ ] Full API
+  - [ ] Details on how to build images
 - [ ] Applications
   - [ ] Essential
     - [ ] Clock

@@ -7,6 +7,8 @@
 #include "font.hh"
 #include "image.hh"
 #include "wmdockapp_priv.hh"
+#include "wmdockapps.hh"
+
 
 namespace wmd {
 
@@ -92,7 +94,7 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
     XSetForeground(dpy, gc, xcolor(c.bg));
     XFillRectangle(dpy, buffer, gc, x + 4, y + 4, (uint32_t) (w - 6), (uint32_t) (h - 6));
 
-    XSetForeground(dpy, gc, xcolor(c.bevel_dark_1));
+    XSetForeground(dpy, gc, xcolor(c.bevel_dark));
     XDrawLine(dpy, buffer, gc, x+1, y, x+w-2, y);
     XDrawLine(dpy, buffer, gc, x, y+1, x, y+h-2);
     XDrawLine(dpy, buffer, gc, x, y+h-2, x+w-3, y+h-2);
@@ -170,23 +172,42 @@ void Frame::draw(Image const* image, int pos_x, int pos_y, int src_x, int src_y,
     (void) draw("", image, pos_x, pos_y, src_x, src_y, w, h);
 }
 
-void Frame::text(Font const* font, int pos_x, int pos_y, std::string const& text)
+void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text)
 {
     // draw chars
     const char* c = text.data();
     while (*c) {
         if (font->has_null_char)
-            draw(font->null_char, pos_x, pos_y);
+            draw(font->null_char, panel, pos_x, pos_y);
 
         size_t char_x = ((size_t) *c - font->char_start) * font->char_w;
         if (char_x < font->image->w)
-            draw(font->image, pos_x, pos_y, char_x, 0, font->char_w, font->char_h);
+            draw(font->image, panel, pos_x, pos_y, char_x, 0, font->char_w, font->char_h);
         pos_x += (int) font->char_w;
         ++c;
     }
 }
 
-void Frame::text(Font const* font, int pos_x, int pos_y, const char* fmt, ...)
+void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, const char* fmt, ...)
+{
+    va_list ap, ap2;
+    va_start(ap, fmt);
+    va_copy(ap2, ap);
+    int sz = vsnprintf(nullptr, 0, fmt, ap);
+    char* buf = (char *) calloc(sz + 1, 1);
+    vsnprintf(buf, sz+1, fmt, ap2);
+    va_end(ap2);
+    va_end(ap);
+    text(font, panel, pos_x, pos_y, std::string(buf));
+    free(buf);
+}
+
+void Frame::text(Font const* font, int pos_x, int pos_y, std::string const& text)
+{
+    this->text(font, Panel::Normal, pos_x, pos_y, text);
+}
+
+void Frame::text(Font const* font, int pos_x, int pos_y, char const* fmt, ...)
 {
     va_list ap, ap2;
     va_start(ap, fmt);

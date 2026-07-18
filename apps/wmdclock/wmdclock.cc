@@ -23,7 +23,7 @@ int main(int argc, char* argv[])
     auto const& lcd = app.create_lcd_bitmap(pixmap);
 
     while (auto frame = app.next_frame()) {
-        if (frame.panel("#panel", 3, 3, 58, 58))
+        if (frame.panel("#panel_colors", 3, 3, 58, 58))
             hs24 = !hs24;
 
         // get current time

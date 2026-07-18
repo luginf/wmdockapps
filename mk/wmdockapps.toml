@@ -2,69 +2,53 @@
 default_theme = "lcd"
 
 [theme.lcd]
-lcd_off                     = "#7a8275"
-lcd_dim                     = "#525a52"
-lcd_on                      = "#212821"
-lcd_bright                  = "#000000"
+panel.normal.lcd_on    = "#212821"
+panel.normal.bg        = "#8e968a"
 
-panel.normal.bevel_dark_1   = "#020202"
-panel.normal.bevel_dark_2   = "#131313"
-panel.normal.bevel_dark_3   = "#484c46"
-panel.normal.bevel_dark_4   = "#7c827c"
-panel.normal.bevel_light    = "#dedede"
-panel.normal.bg             = "#8e968a"
+panel.backlight.lcd_on = "#212821"
+panel.backlight.bg     = "#6ec63b"
 
-panel.backlight.bevel_dark_1 = "#020202"
-panel.backlight.bevel_dark_2 = "#131313"
-panel.backlight.bevel_dark_3 = "#6ec63b"
-panel.backlight.bevel_dark_4 = "#6ec63b"
-panel.backlight.bevel_light  = "#dedede"
-panel.backlight.bg           = "#6ec63b"
+panel.warning.lcd_on   = "#212821"
+panel.warning.bg       = "#ffa500"
 
-panel.warning.bevel_dark_1  = "#020202"
-panel.warning.bevel_dark_2  = "#131313"
-panel.warning.bevel_dark_3  = "#ffa500"
-panel.warning.bevel_dark_4  = "#ffa500"
-panel.warning.bevel_light   = "#dedede"
-panel.warning.bg            = "#ffa500"
+panel.error.lcd_on     = "#212821"
+panel.error.bg         = "#d26661"
 
-panel.error.bevel_dark_1    = "#020202"
-panel.error.bevel_dark_2    = "#131313"
-panel.error.bevel_dark_3    = "#7b1414"
-panel.error.bevel_dark_4    = "#b54b48"
-panel.error.bevel_light     = "#dedede"
-panel.error.bg              = "#d26661"
+[theme.led_blue]
+panel.normal.lcd_on    = "#20b2ae"
+panel.normal.bg        = "#282828"
 
-[theme.led]
-lcd_off                     = "#004941"
-lcd_dim                     = "#188a86"
-lcd_on                      = "#20b2ae"
-lcd_bright                  = "#30c2be"
+panel.backlight.lcd_on = "#282828"
+panel.backlight.bg     = "#20b2ae"
 
-panel.normal.bevel_dark_1   = "#000000"
-panel.normal.bevel_dark_2   = "#282828"
-panel.normal.bevel_dark_3   = "#282828"
-panel.normal.bevel_dark_4   = "#282828"
-panel.normal.bevel_light    = "#aeaaae"
-panel.normal.bg             = "#282828"
+panel.warning.lcd_on   = "#f0f25e"
+panel.warning.bg       = "#787828"
 
-panel.backlight.bevel_dark_1 = "#020202"
-panel.backlight.bevel_dark_2 = "#131313"
-panel.backlight.bevel_dark_3 = "#6ec63b"
-panel.backlight.bevel_dark_4 = "#6ec63b"
-panel.backlight.bevel_light  = "#dedede"
-panel.backlight.bg           = "#6ec63b"
+panel.error.lcd_on     = "#f0a2ae"
+panel.error.bg         = "#783838"
 
-panel.warning.bevel_dark_1  = "#020202"
-panel.warning.bevel_dark_2  = "#131313"
-panel.warning.bevel_dark_3  = "#ffa500"
-panel.warning.bevel_dark_4  = "#ffa500"
-panel.warning.bevel_light   = "#dedede"
-panel.warning.bg            = "#ffa500"
+[theme.led_green]
+panel.normal.lcd_on    = "#20d250"
+panel.normal.bg        = "#282828"
 
-panel.error.bevel_dark_1    = "#020202"
-panel.error.bevel_dark_2    = "#131313"
-panel.error.bevel_dark_3    = "#7b1414"
-panel.error.bevel_dark_4    = "#b54b48"
-panel.error.bevel_light     = "#dedede"
-panel.error.bg              = "#d26661"
+panel.backlight.lcd_on = "#282828"
+panel.backlight.bg     = "#40a240"
+
+panel.warning.lcd_on   = "#f0f25e"
+panel.warning.bg       = "#787828"
+
+panel.error.lcd_on     = "#f0a2ae"
+panel.error.bg         = "#783838"
+
+[theme.paper]
+panel.normal.lcd_on    = "#212821"
+panel.normal.bg        = "#b0b0b0"
+
+panel.backlight.lcd_on = "#c0c0c0"
+panel.backlight.bg     = "#414141"
+
+panel.warning.lcd_on   = "#212821"
+panel.warning.bg       = "#c0d0a0"
+
+panel.error.lcd_on     = "#212821"
+panel.error.bg         = "#d0a0a0"
