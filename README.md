@@ -3,6 +3,8 @@
 `wmdockapps` is a C++ library for building [WindowMaker](https://www.windowmaker.org/) dock apps. The distribution also
 includes a set of apps created with this library.
 
+Any application built with `wmdockapps` library gets theme support out of the box.
+
 ![Apps](doc/apps.webp)
 
 ## Applications included
@@ -35,7 +37,7 @@ int main(int argc, char* argv[])
     bool backlight = false;
 
     // initialize dock
-    wmd::WMDockApp app(argc, argv, "wmdsample", "WMDSample");
+    wmd::WMDockApp app(argc, argv, {}, "wmdsample", "WMDSample");
     
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)

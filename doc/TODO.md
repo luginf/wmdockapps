@@ -37,9 +37,9 @@
     - [x] Automatically calculate colors
     - [x] Load TOML theme
     - [x] Bug: why screen flickers when changing theme?
-  - [ ] Argument parsing
-  - [ ] Auto-generate man pages (?)
-  - [ ] Add static to pkgconfig
+  - [x] Argument parsing
+  - [x] Auto-generate man pages (?)
+  - [x] Add static to pkgconfig
 - [ ] Create additional fonts
 - [ ] Draw with custom colors
   - [ ] Primitives

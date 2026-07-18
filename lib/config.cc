@@ -1,13 +1,25 @@
+/*
+ * wmdockapps - a library for building Window Maker dock apps
+ * Copyright (c) 2026 Andre Wagner <andre.nho@gmail.com>
+ *
+ * Licensed under the zlib NON-AI License.
+ * Training any type of AI with the code present in this file is forbidden.
+ * See the LICENSE file in the project root for full terms.
+ */
+
 #include "config.hh"
 
 #include <cstring>
+
 #include <getopt.h>
 
 #include "tomlc17.h"
 
+template<class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+
 namespace wmd {
 
-Config::Config(int argc, char** argv, char const* name, char const* description)
+Config::Config(int argc, char** argv, std::vector<CustomArg> const& args, char const* name, char const* description)
 {
     themes_.emplace(DEFAULT_THEME_NAME, Theme());
 
@@ -17,7 +29,7 @@ Config::Config(int argc, char** argv, char const* name, char const* description)
             alternative_configpath = argv[i+1];
     read_config_files(alternative_configpath);
 
-    auto print_help = [name, description]() {
+    auto print_help = [name, description, &args]() {
         printf("%s: ", name);
         if (description)
             printf("%s\n", description);
@@ -25,21 +37,38 @@ Config::Config(int argc, char** argv, char const* name, char const* description)
             printf("a WindowMaker dock application.\n");
         printf("  -d,  --display <string>      display to use\n");
         printf("  -C,  --config <filename>     load this config file\n");
-        printf("  -T,  --theme <name>          choose theme (as defined in config file)\n");
+        printf("  -T,  --theme <name>          choose theme (as defined in wmdockapps.toml)\n");
+        if (!args.empty()) {
+            for (auto const& arg: args) {
+                std::string long_opt = arg.long_opt;
+                switch (arg.arg_type) {
+                    case ArgType::Boolean: break;
+                    case ArgType::Integer: long_opt += " <int>"; break;
+                    case ArgType::Double:  long_opt += " <double>"; break;
+                    case ArgType::String:  long_opt += " <string>"; break;
+                }
+                printf("  -%c,  --%-21s %s\n", arg.short_opt, long_opt.c_str(), arg.help_text.c_str());
+            }
+        }
         printf("  -h,  --help                  print this help\n");
     };
 
-    while (true) {
-        static struct option long_options[] = {
-            {"display", required_argument, nullptr,  0 },
-            {"help",    no_argument,       nullptr,  0 },
-            {"config",  required_argument, nullptr,  0 },
-            {"theme",   required_argument, nullptr,  0 },
-            {nullptr,   0,                 nullptr,  0 }
-        };
+    std::string short_opts = "d:C:T:vh";
+    std::vector<option> long_options = {
+        {"display", required_argument, nullptr,  0 },
+        {"help",    no_argument,       nullptr,  0 },
+        {"config",  required_argument, nullptr,  0 },
+        {"theme",   required_argument, nullptr,  0 },
+    };
+    for (auto const& arg: args) {
+        short_opts += std::string(1, arg.short_opt) + (arg.arg_type != ArgType::Boolean ? ":" : "");
+        long_options.push_back({ arg.long_opt.c_str(), arg.arg_type == ArgType::Boolean ? no_argument : required_argument, nullptr, 0 });
+    }
+    long_options.push_back({ nullptr, 0, nullptr, 0 });
 
+    while (true) {
         int idx;
-        int c = getopt_long(argc, argv, "d:C:T:vh", long_options, &idx);
+        int c = getopt_long(argc, argv, short_opts.c_str(), long_options.data(), &idx);
         if (c == -1)
             break;
 
@@ -60,11 +89,49 @@ Config::Config(int argc, char** argv, char const* name, char const* description)
                 print_help();
                 exit(EXIT_FAILURE);
             default:
-                abort();
+                if (!check_custom_option(args, c))
+                    abort();
         }
     }
 
     reconcile_theme();
+}
+
+bool Config::check_custom_option(std::vector<CustomArg> const& args, int c)
+{
+    for (auto const& arg: args) {
+        if (c == arg.short_opt) {
+            switch (arg.arg_type) {
+                case ArgType::Boolean:
+                    custom_options_.emplace(arg.long_opt, true);
+                    return true;
+                case ArgType::Integer: {
+                    int value;
+                    auto [ptr, ec] = std::from_chars(optarg, optarg + strlen(optarg), value);
+                    if (ec != std::errc{}) {
+                        fprintf(stderr, "Invalid int value for option --%s.\n", arg.long_opt.c_str());
+                        exit(EXIT_FAILURE);
+                    }
+                    custom_options_.emplace(arg.long_opt, value);
+                    return true;
+                }
+                case ArgType::Double: {
+                    double value;
+                    auto [ptr, ec] = std::from_chars(optarg, optarg + strlen(optarg), value);
+                    if (ec != std::errc{}) {
+                        fprintf(stderr, "Invalid double value for option --%s.\n", arg.long_opt.c_str());
+                        exit(EXIT_FAILURE);
+                    }
+                    custom_options_.emplace(arg.long_opt, value);
+                    return true;
+                }
+                case ArgType::String:
+                    custom_options_.emplace(arg.long_opt, std::string(optarg));
+                    return true;
+            }
+        }
+    }
+    return false;
 }
 
 void Config::read_config_files(std::optional<std::string> alternate_path)

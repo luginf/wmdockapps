@@ -1,26 +1,49 @@
-.\" This is a comment line, which wont appear in the man page.
 .TH wmdclock 1
+
 .SH NAME
 .B wmdclock
 [options]
+
 .SH DESCRIPTION
+
 .B wmdclock
 is a simple clock application that lives in the WindowMaker dock and shows
-the current time.
+the current date and time.
+
 .SH OPTIONS
+
 .TP
 .B \-d,  \-\-display <string>
-Attempt to open a window on the named X display. In the absence of  this option,
+Attempt to open a window on the named X display. In the absence of this option,
 the  display  specified  by the
 .B DISPLAY
 environment variable is used.
+
+.TP
+.B \-C,  \-\-config <filename>
+Load this config file on top of the default one.
+
+.TP
+.B \-H,  \-\-hours [12|24]
+Choose 12 hours (AM/PM) or 24 hours clock display by default.
+
+.TP
+.B \-D,  \-\-date-inv
+If set, shows the date as "01 JAN 26" (day first). If not set, shows date as "JAN 01 26" (month first).
+
 .TP
 .B \-h,  \-\-help
-Show argument options.
+Show command line options.
+
+.SH CONFIG FILE
+The config file is loaded from (1) $PREFIX/etc/wmdockapps.toml and (2) $HOME/.config/wmdockapps.toml.
+
 .SH SEE ALSO
-time(1)
+wmdockapps(3), time(1)
+
 .SH AUTHOR
-Created by Andre Wagner <andre.nho@gmail.com>
+Created by Andre Wagner <andre.nho@gmail.com>.
+
 .SH COPYRIGHT
 Licensed under the non-AI Zlib license. Freely distributable.
-Using the application for AI traning is forbidden.
+AI training using this application source code is forbidden.

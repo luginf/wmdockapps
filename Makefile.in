@@ -102,7 +102,7 @@ uninstall: lib-uninstall wmdclock-uninstall
 
 dist: clean
 	mkdir wmdockapps-${VERSION}
-	cp -r apps doc lib mk configure LICENSE Makefile.in README.md wmdockapps-${VERSION}/
+	cp -r apps doc include lib mk configure LICENSE Makefile.in README.md wmdockapps-${VERSION}/
 	tar -jcvf wmdockapps-${VERSION}.tar.bz2 --exclude='apps/wmdsample' --exclude='.gitignore' wmdockapps-${VERSION}
 
 # clean

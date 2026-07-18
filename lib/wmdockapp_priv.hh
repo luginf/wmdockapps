@@ -1,3 +1,12 @@
+/*
+ * wmdockapps - a library for building Window Maker dock apps
+ * Copyright (c) 2026 Andre Wagner <andre.nho@gmail.com>
+ *
+ * Licensed under the zlib NON-AI License.
+ * Training any type of AI with the code present in this file is forbidden.
+ * See the LICENSE file in the project root for full terms.
+ */
+
 #ifndef WMDOCKAPPS_WMDOCKAPP_HH
 #define WMDOCKAPPS_WMDOCKAPP_HH
 
@@ -11,7 +20,7 @@ namespace wmd {
 
 struct WMDockApp::priv
 {
-    priv(int argc, char* argv[], const char* name, const char* description);
+    priv(int argc, char* argv[], std::vector<CustomArg> const& args, const char* name, const char* description);
 
     Display* dpy            = nullptr;
     Window   root           = None,

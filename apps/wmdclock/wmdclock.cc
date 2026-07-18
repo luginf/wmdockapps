@@ -17,10 +17,24 @@ int main(int argc, char* argv[])
 {
     bool hs24 = false;
 
-    wmd::WMDockApp app(argc, argv, {}, "wmdclock", "A simple clock dock app for WindowMaker");
-    app.set_transparency_panel(3, 3, 58, 58);
+    wmd::WMDockApp app(argc, argv, {
+        { .short_opt = 'H', .long_opt = "hours", .help_text = "Start with a 12 (AM/PM) or 24 hours clock", .arg_type = wmd::ArgType::Integer },
+        { .short_opt = 'D', .long_opt = "date-inv", .help_text = "Invert date to '01 JAN 00' format", .arg_type = wmd::ArgType::Boolean },
+    }, "wmdclock", "A simple clock dock app for WindowMaker");
+
+    if (auto ohs = app.option_i("hours"); ohs) {
+        if (*ohs != 12 && *ohs != 24) {
+            fprintf(stderr, "'hours' parameter needs to be either 12 or 24.\n");
+            exit(EXIT_FAILURE);
+        }
+        hs24 = (*ohs == 24);
+    }
+
+    bool date_inv = app.option_b("date-inv");
 
     auto const& lcd = app.create_lcd_bitmap(pixmap);
+
+    app.set_transparency_panel(3, 3, 58, 58);
 
     while (auto frame = app.next_frame()) {
         if (frame.panel("#panel_colors", 3, 3, 58, 58))
@@ -57,8 +71,13 @@ int main(int argc, char* argv[])
         strftime(buf, sizeof(buf), "%b", &tm);
         for (char* p = buf; *p; ++p)
             *p = toupper(*p);
-        frame.text(app.font_medium_lcd(), DATE_X, DATE_Y, buf);
-        frame.text(app.font_medium_lcd(), DATE_X + 21, DATE_Y, std::to_string(tm.tm_mday));
+        if (!date_inv) {
+            frame.text(app.font_medium_lcd(), DATE_X, DATE_Y, buf);
+            frame.text(app.font_medium_lcd(), DATE_X + 21, DATE_Y, std::to_string(tm.tm_mday));
+        } else {
+            frame.text(app.font_medium_lcd(), DATE_X, DATE_Y, std::to_string(tm.tm_mday));
+            frame.text(app.font_medium_lcd(), DATE_X + 16, DATE_Y, buf);
+        }
         frame.text(app.font_medium_lcd(), DATE_X + 38, DATE_Y, std::to_string(tm.tm_year - 100));
 
         frame.render();

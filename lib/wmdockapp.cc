@@ -1,3 +1,12 @@
+/*
+ * wmdockapps - a library for building Window Maker dock apps
+ * Copyright (c) 2026 Andre Wagner <andre.nho@gmail.com>
+ *
+ * Licensed under the zlib NON-AI License.
+ * Training any type of AI with the code present in this file is forbidden.
+ * See the LICENSE file in the project root for full terms.
+ */
+
 #include "wmdockapp_priv.hh"
 
 #include <cstring>
@@ -18,6 +27,8 @@
 
 #include "font.hh"
 #include "image.hh"
+#include "wmdockapps.hh"
+
 
 using namespace std::string_literals;
 
@@ -27,13 +38,13 @@ Font const* WMDockApp::font_large_digits() const { return p->font_large_digits; 
 Font const* WMDockApp::font_medium() const { return p->font_medium; }
 Font const* WMDockApp::font_medium_lcd() const { return p->font_medium_lcd; }
 
-WMDockApp::priv::priv(int argc, char* argv[], const char* name, const char* description)
-    : config(argc, argv, name, description)
+WMDockApp::priv::priv(int argc, char* argv[], std::vector<CustomArg> const& args, const char* name, const char* description)
+    : config(argc, argv, args, name, description)
 {
 }
 
 WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, char const* instance_name_, const char* description)
-    : p(std::make_unique<WMDockApp::priv>(argc, argv, instance_name_, description))
+    : p(std::make_unique<WMDockApp::priv>(argc, argv, args, instance_name_, description))
 {
     (void) args;
 
@@ -201,6 +212,38 @@ void WMDockApp::set_transparency_panel(int x, int y, int w, int h)
 Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)
 {
     return Frame(this, max_wait);
+}
+
+bool WMDockApp::option_b(std::string const& long_opt) const
+{
+    return p->config.custom_options().find(long_opt) != p->config.custom_options().end();
+}
+
+std::optional<int> WMDockApp::option_i(std::string const& long_opt) const
+{
+    try {
+        return std::get<int>(p->config.custom_options().at(long_opt));
+    } catch (std::exception&) {
+        return {};
+    }
+}
+
+std::optional<double> WMDockApp::option_d(std::string const& long_opt) const
+{
+    try {
+        return std::get<double>(p->config.custom_options().at(long_opt));
+    } catch (std::exception&) {
+        return {};
+    }
+}
+
+std::optional<std::string> WMDockApp::option_s(std::string const& long_opt) const
+{
+    try {
+        return std::get<std::string>(p->config.custom_options().at(long_opt));
+    } catch (std::exception&) {
+        return {};
+    }
 }
 
 std::string WMDockApp::version() { return VERSION; }

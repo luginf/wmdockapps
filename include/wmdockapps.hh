@@ -76,6 +76,7 @@ enum class ArgType { Boolean, Integer, Double, String };
 struct CustomArg {
     char        short_opt;
     std::string long_opt;
+    std::string help_text;
     ArgType     arg_type;
 };
 
@@ -101,6 +102,11 @@ public:
     [[nodiscard]] Font const* font_large_digits() const;
     [[nodiscard]] Font const* font_medium() const;
     [[nodiscard]] Font const* font_medium_lcd() const;
+
+    [[nodiscard]] bool                       option_b(std::string const& long_opt) const;
+    [[nodiscard]] std::optional<int>         option_i(std::string const& long_opt) const;
+    [[nodiscard]] std::optional<double>      option_d(std::string const& long_opt) const;
+    [[nodiscard]] std::optional<std::string> option_s(std::string const& long_opt) const;
 
     [[nodiscard]] static std::string version();
 
