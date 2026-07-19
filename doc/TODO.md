@@ -41,6 +41,14 @@
   - [x] Auto-generate man pages (?)
   - [x] Add static to pkgconfig
 - [ ] Create additional fonts
+  - [ ] Font reorganization
+    - X-Large: get from wmnetload
+    - Large: exists
+    - Medium: exists
+    - Medium wide: build alpha
+    - Small 1: https://kottke.org/plus/type/silkscreen/ (silkscreen)
+    - Small 2: https://github.com/cmvnd/fonts (lemon)
+    - Tiny: https://fonts.google.com/specimen/Tiny5
 - [ ] Draw with custom colors
   - [ ] Primitives
   - [ ] Text
