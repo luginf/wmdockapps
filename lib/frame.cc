@@ -46,12 +46,14 @@ Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
 
         switch (e.type) {
             case ButtonPress:
-                if (e.xbutton.button == Button1) {
-                    for (auto w = ids.rbegin(); w != ids.rend(); ++w) {
-                        if (e.xbutton.x >= w->x && e.xbutton.x < w->x + w->w && e.xbutton.y >= w->y && e.xbutton.y < w->y + w->h) {
-                            p->ids_with_events.emplace(w->id);
-                            break;
-                        }
+                for (auto w = ids.rbegin(); w != ids.rend(); ++w) {
+                    if (e.xbutton.x >= w->x && e.xbutton.x < w->x + w->w && e.xbutton.y >= w->y && e.xbutton.y < w->y + w->h) {
+                        p->ids_with_events.emplace(w->id, Event {
+                            .button = (MouseButton) (e.xbutton.button - 1),
+                            .pos_x = e.xbutton.x,
+                            .pos_y = e.xbutton.y
+                        });
+                        break;
                     }
                 }
                 break;
@@ -97,7 +99,7 @@ void Frame::draw_rectangle(Color const& color, int x, int y, unsigned int w, uns
         XDrawRectangle(p->app->p->dpy, p->app->p->buffer, p->app->p->gc, x, y, w, h);
 }
 
-bool Frame::draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+std::optional<Event> Frame::draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     auto dpy = p->app->p->dpy;
     auto gc = p->app->p->gc;
@@ -112,10 +114,10 @@ bool Frame::draw(std::string const& id, Image const* image, Color const& color, 
     XCopyArea(dpy, src, buffer, gc, src_x, src_y, w ? w : (image->w - src_x), h ? h : (image->h - src_y), pos_x, pos_y);
     XSetClipMask(dpy, gc, None);
 
-    return p->add_id(id, pos_x, pos_y, (image->w - src_x), h ? h : (image->h - src_y));
+    return event_area(id, pos_x, pos_y, (image->w - src_x), h ? h : (image->h - src_y));
 }
 
-bool Frame::draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+std::optional<Event> Frame::draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     return draw(id, image, Color {}, pos_x, pos_y, src_x, src_y, w, h);
 }
@@ -129,8 +131,6 @@ void Frame::draw(Image const* image, Color const& color, int pos_x, int pos_y, i
 {
     (void) draw("", image, color, pos_x, pos_y, src_x, src_y, w, h);
 }
-
-
 
 void Frame::text(TextConfig const& cfg, int pos_x, int pos_y, char const* fmt, ...)
 {
@@ -169,7 +169,7 @@ void Frame::text(TextConfig const& cfg, int pos_x, int pos_y, char const* fmt, .
     free(buf);
 }
 
-bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
+std::optional<Event> Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
 {
     Theme const& theme = p->app->p->config.theme();
 
@@ -206,7 +206,7 @@ bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
     draw_line(c.bevel_light, x+w-1, y+1, x+w-1, y+h-2);
     draw_point(c.bevel_light, x+w-2, y+h-2);
 
-    return p->add_id(id, x, y, w, h);
+    return event_area(id, x, y, w, h);
 }
 
 void Frame::panel(int x, int y, int w, int h, Panel type)
@@ -214,17 +214,25 @@ void Frame::panel(int x, int y, int w, int h, Panel type)
     (void) panel("", x, y, w, h, type);
 }
 
+std::optional<Event> Frame::event_area(std::string const& id, int x, int y, int w, int h)
+{
+    if (!id.empty()) {
+        p->app->p->ids.emplace_back(id, x, y, w, h);  // add event for the next frame
+
+        // return event from the previous frame
+        auto it = p->ids_with_events.find(id);
+        if (it != p->ids_with_events.end())
+            return it->second;
+    }
+
+    return {};
+}
+
 void Frame::render()
 {
     auto X = p->app->p.get();
     XCopyArea(X->dpy, X->buffer, X->icon_win, X->gc, 0, 0, X->size, X->size, 0, 0);
     XFlush(X->dpy);
-}
-
-bool Frame::priv::add_id(std::string const& id, int x, int y, int w, int h) const {
-    if (!id.empty())
-        app->p->ids.emplace_back(id, x, y, w, h);
-    return !id.empty() && ids_with_events.contains(id);
 }
 
 void Frame::priv::set_xcolor(Color const& color) const

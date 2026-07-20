@@ -76,6 +76,13 @@ struct TextConfig {
     Align        align;
 };
 
+enum class MouseButton { Left, Middle, Right, WheelUp, WheelDown };
+
+struct Event {
+    MouseButton button;
+    int         pos_x, pos_y;
+};
+
 //
 // main classes
 //
@@ -93,16 +100,18 @@ public:
     void draw_line(Color const& color, int x1, int y1, int x2, int y2);
     void draw_rectangle(Color const& color, int x, int y, unsigned int w, unsigned int h, bool filled=false);
 
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] std::optional<Event> draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] std::optional<Event> draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
     [[gnu::format(printf, 5, 6)]] void text(TextConfig const& cfg, int pos_x, int pos_y, const char* fmt, ...);
     void text(TextConfig const& cfg, int pos_x, int pos_y, std::string const& txt) { text(cfg, pos_x, pos_y, "%s", txt.c_str()); }
 
-    [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
+    [[nodiscard]] std::optional<Event> panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
     void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
+
+    [[nodiscard]] std::optional<Event> event_area(std::string const& id, int x, int y, int w, int h);
 
     void render();
 
