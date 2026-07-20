@@ -13,6 +13,30 @@
 
 namespace wmd {
 
+static bool is_color_missing(RGBColor const& color)
+{
+    return color.r == 255 && color.g == 0 && color.b == 254;
+}
+
+static RGBColor calculate_color(RGBColor const& initial, RGBColor const& final, double percentage)
+{
+    auto calc = [&](double initial_, double final_, double percentage_) -> uint8_t {
+        double r = initial_ + ((final_ - initial_) * percentage_);
+        if (r < 0)
+            return 0;
+        else if (r > 255)
+            return 255;
+        return (uint8_t) r;
+    };
+
+    return {
+        calc(initial.r, final.r, percentage),
+        calc(initial.g, final.g, percentage),
+        calc(initial.b, final.b, percentage),
+    };
+}
+
+
 PanelColors const& Theme::panel_colors(Panel panel) const
 {
     switch (panel) {
@@ -41,18 +65,18 @@ RGBColor const& Theme::color(Panel panel, LCDColor lcd_color) const
 void Theme::calculate_missing_colors()
 {
     auto calculate = [](PanelColors& panel) {
-        if (panel.lcd_off.missing)
-            panel.lcd_off = RGBColor::calculate(panel.bg, panel.lcd_on, .2);
-        if (panel.lcd_dim.missing)
-            panel.lcd_dim = RGBColor::calculate(panel.bg, panel.lcd_on, .5);
-        if (panel.lcd_bright.missing)
-            panel.lcd_bright = RGBColor::calculate(panel.bg, panel.lcd_on, 1.2);
-        if (panel.bevel_dark_2.missing)
-            panel.bevel_dark_2 = RGBColor::calculate(panel.bg, panel.bevel_dark, 0.9);
-        if (panel.bevel_dark_3.missing)
-            panel.bevel_dark_3 = RGBColor::calculate(panel.bg, panel.bevel_dark, 0.4);
-        if (panel.bevel_dark_4.missing)
-            panel.bevel_dark_4 = RGBColor::calculate(panel.bg, panel.bevel_dark, 0.1);
+        if (is_color_missing(panel.lcd_off))
+            panel.lcd_off = calculate_color(panel.bg, panel.lcd_on, .15);
+        if (is_color_missing(panel.lcd_dim))
+            panel.lcd_dim = calculate_color(panel.bg, panel.lcd_on, .5);
+        if (is_color_missing(panel.lcd_bright))
+            panel.lcd_bright = calculate_color(panel.bg, panel.lcd_on, 1.2);
+        if (is_color_missing(panel.bevel_dark_2))
+            panel.bevel_dark_2 = calculate_color(panel.bg, panel.bevel_dark, 0.9);
+        if (is_color_missing(panel.bevel_dark_3))
+            panel.bevel_dark_3 = calculate_color(panel.bg, panel.bevel_dark, 0.4);
+        if (is_color_missing(panel.bevel_dark_4))
+            panel.bevel_dark_4 = calculate_color(panel.bg, panel.bevel_dark, 0.1);
     };
 
     calculate(panel_normal);
@@ -67,24 +91,6 @@ void Theme::calculate_missing_colors()
     c = panel_normal.lcd_on; printf("lcd_on  = #%02X %02X %02X *\n", c.r, c.g, c.b);
     c = panel_normal.lcd_bright; printf("lcd_bri = #%02X %02X %02X\n", c.r, c.g, c.b);
     */
-}
-
-RGBColor RGBColor::calculate(RGBColor const& initial, RGBColor const& final, double percentage)
-{
-    auto calc = [&](double initial_, double final_, double percentage_) -> uint8_t {
-        double r = initial_ + ((final_ - initial_) * percentage_);
-        if (r < 0)
-            return 0;
-        else if (r > 255)
-            return 255;
-        return (uint8_t) r;
-    };
-
-    return {
-        calc(initial.r, final.r, percentage),
-        calc(initial.g, final.g, percentage),
-        calc(initial.b, final.b, percentage),
-    };
 }
 
 void Theme::load_themes_from_toml(toml_datum_t ts, std::string const& path, std::unordered_map<std::string, Theme>& themes)

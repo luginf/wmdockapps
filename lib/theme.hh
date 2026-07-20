@@ -18,17 +18,6 @@
 
 namespace wmd {
 
-struct RGBColor {
-    RGBColor() = default;
-    RGBColor(uint8_t r_, uint8_t g_, uint8_t b_) : r(r_), g(g_), b(b_), missing(false) {}
-
-    static RGBColor calculate(RGBColor const& initial_, RGBColor const& final_, double percentage_);
-
-    uint8_t r=255, g=255, b=255;
-    bool missing = true;
-};
-
-
 struct PanelColors {
     RGBColor bg             {};
     RGBColor lcd_off        {};

@@ -28,17 +28,38 @@ using namespace std::chrono_literals;
 
 namespace wmd {
 
+//
+// aux classes/enums
+//
+
 using XPM = char**;
 
 class Image;
 class Font;
 
-//
-// main functions
-//
+struct RGBColor { uint8_t r=255, g=0, b=254; };
 
 enum class Panel { Normal, Backlight, Warning, Error };
 enum class LCDColor { Off, Dim, On, Bright };
+
+enum class ArgType { Boolean, Integer, Double, String };
+struct CustomArg {
+    char        short_opt;
+    std::string long_opt;
+    std::string help_text;
+    ArgType     arg_type;
+};
+
+struct CharSequence {
+    char first_ch, last_ch;
+    int x, y;
+};
+
+enum class FontImageType { LCD, Bitmap };
+
+//
+// main classes
+//
 
 class Frame {
 public:
@@ -63,6 +84,8 @@ public:
     void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
     void text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text);
     void text(Font const* font, Panel panel, int pos_x, int pos_y, const char* fmt, ...);
+    void text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, std::string const& text);
+    void text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, const char* fmt, ...);
 
     void render();
 
@@ -70,14 +93,6 @@ private:
     explicit Frame(class WMDockApp* app, std::chrono::milliseconds max_wait_in_ms);
     friend class WMDockApp;
     WMD_PIMPL
-};
-
-enum class ArgType { Boolean, Integer, Double, String };
-struct CustomArg {
-    char        short_opt;
-    std::string long_opt;
-    std::string help_text;
-    ArgType     arg_type;
 };
 
 class WMDockApp {
@@ -88,20 +103,20 @@ public:
     WMD_NON_COPYABLE(WMDockApp)
     WMD_DEFAULT_MOVEABLE(WMDockApp)
 
-    Image const* create_color_image(XPM xpm);
-    Image const* create_lcd_image(XPM xpm);
-    Image const* create_lcd_bitmap(XPM xpm);
-    Font const*  create_font(XPM image_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
-    Font const*  create_font(XPM image_xpm, uint8_t char_start, size_t char_w);
+    [[nodiscard]] Image const* create_color_image(XPM xpm);
+    [[nodiscard]] Image const* create_lcd_image(XPM xpm);
+    [[nodiscard]] Image const* create_lcd_bitmap(XPM xpm);
+    [[nodiscard]] Font const*  create_font(XPM image_xpm, size_t char_w, std::vector<CharSequence> const& char_seqs, FontImageType type);
 
     void set_transparency_mask(XPM xpm);
     void set_transparency_panel(int x, int y, int w, int h);
 
     [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=50ms);
 
-    [[nodiscard]] Font const* font_large_digits() const;
+    [[nodiscard]] Font const* font_large() const;
     [[nodiscard]] Font const* font_medium() const;
-    [[nodiscard]] Font const* font_medium_lcd() const;
+    [[nodiscard]] Font const* font_medium_wide() const;
+    [[nodiscard]] Font const* font_small() const;
 
     [[nodiscard]] bool                       option_b(std::string const& long_opt) const;
     [[nodiscard]] std::optional<int>         option_i(std::string const& long_opt) const;

@@ -40,8 +40,8 @@
   - [x] Argument parsing
   - [x] Auto-generate man pages (?)
   - [x] Add static to pkgconfig
-- [ ] Create additional fonts
-  - [ ] Font reorganization
+- [x] Create additional fonts
+  - [x] Font reorganization
     - X-Large: get from wmnetload
     - Large: exists
     - Medium: exists

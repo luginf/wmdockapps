@@ -181,18 +181,20 @@ void Frame::draw(Image const* image, int pos_x, int pos_y, int src_x, int src_y,
     (void) draw("", image, pos_x, pos_y, src_x, src_y, w, h);
 }
 
-void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text)
+void Frame::text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, std::string const& text)
 {
     // draw chars
     const char* c = text.data();
     while (*c) {
-        if (font->has_null_char)
-            draw(font->null_char, panel, pos_x, pos_y);
+        auto cp = font->char_pos(*c);
 
-        size_t char_x = ((size_t) *c - font->char_start) * font->char_w;
-        if (char_x < font->image->w)
-            draw(font->image, panel, pos_x, pos_y, char_x, 0, font->char_w, font->char_h);
-        pos_x += (int) font->char_w;
+        if (cp.null_x)
+            draw(font->image, panel, color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
+
+        if (cp.x)
+            draw(font->image, panel, color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
+
+        pos_x += (int) cp.w;
         ++c;
     }
 }
@@ -229,6 +231,26 @@ void Frame::text(Font const* font, int pos_x, int pos_y, char const* fmt, ...)
     text(font, pos_x, pos_y, std::string(buf));
     free(buf);
 }
+
+void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text)
+{
+    this->text(font, panel, LCDColor::On, pos_x, pos_y, text);
+}
+
+void Frame::text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, const char* fmt, ...)
+{
+    va_list ap, ap2;
+    va_start(ap, fmt);
+    va_copy(ap2, ap);
+    int sz = vsnprintf(nullptr, 0, fmt, ap);
+    char* buf = (char *) calloc(sz + 1, 1);
+    vsnprintf(buf, sz+1, fmt, ap2);
+    va_end(ap2);
+    va_end(ap);
+    text(font, panel, color, pos_x, pos_y, std::string(buf));
+    free(buf);
+}
+
 
 bool Frame::priv::add_id(std::string const& id, int x, int y, int w, int h) const {
     if (!id.empty())

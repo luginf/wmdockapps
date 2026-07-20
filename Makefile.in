@@ -35,7 +35,7 @@ endif
 
 # library
 
-LIB = lib/wmdockapp.o lib/frame.o lib/image.o lib/config.o lib/theme.o lib/contrib/tomlc17.o
+LIB = lib/wmdockapp.o lib/frame.o lib/image.o lib/config.o lib/theme.o lib/font.o lib/contrib/tomlc17.o
 DEPS := $(LIB:.o=.d)
 
 all: libwmdockapps.a libwmdockapps.so.${VERSION} wmdclock
@@ -108,4 +108,4 @@ dist: clean
 # clean
 
 clean:
-	rm -f libwmdockapps.a wmdsample ${LIB} apps/**/*.o mk/wmdockapps.pc
+	rm -f libwmdockapps.a wmdsample ${LIB} ${DEPS} apps/**/*.o mk/wmdockapps.pc

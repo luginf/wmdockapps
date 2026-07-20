@@ -10,7 +10,6 @@
 #include "wmdockapp_priv.hh"
 
 #include <cstring>
-#include <getopt.h>
 
 #include <X11/Xutil.h>
 #include <X11/xpm.h>
@@ -18,11 +17,10 @@
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
-#include "xpm/font_large_digits.xpm"
-#include "xpm/font_large_null.xpm"
+#include "xpm/font_large.xpm"
 #include "xpm/font_medium.xpm"
-#include "xpm/font_lcd_medium.xpm"
-#include "xpm/font_lcd_medium_null.xpm"
+#include "xpm/font_medium_wide.xpm"
+#include "xpm/font_small.xpm"
 #pragma GCC diagnostic pop
 
 #include "font.hh"
@@ -34,9 +32,10 @@ using namespace std::string_literals;
 
 namespace wmd {
 
-Font const* WMDockApp::font_large_digits() const { return p->font_large_digits; }
+Font const* WMDockApp::font_large() const { return p->font_large; }
 Font const* WMDockApp::font_medium() const { return p->font_medium; }
-Font const* WMDockApp::font_medium_lcd() const { return p->font_medium_lcd; }
+Font const* WMDockApp::font_medium_wide() const { return p->font_medium_wide; }
+Font const* WMDockApp::font_small() const { return p->font_small; }
 
 WMDockApp::priv::priv(int argc, char* argv[], std::vector<CustomArg> const& args, const char* name, const char* description)
     : config(argc, argv, args, name, description)
@@ -137,9 +136,25 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     p->buffer = XCreatePixmap(p->dpy, p->root, p->size, p->size, (unsigned int) DefaultDepth(p->dpy, DefaultScreen(p->dpy)));
 
     // create fonts (TODO - method for creating fonts)
-    p->font_large_digits = create_font(xpm_font_large_digits, xpm_font_large_null, '0', 12);
-    p->font_medium = create_font(xpm_font_medium, nullptr, '0', 6);
-    p->font_medium_lcd = create_font(xpm_font_lcd_medium, xpm_font_lcd_medium_null, '0', 6);
+    p->font_large = create_font(xpm_font_large, 12, {
+        { .first_ch = 0, .last_ch = 0, .x = 0, .y = 0 },
+        { .first_ch = '0', .last_ch = '9', .x = 12, .y = 0 },
+        { .first_ch = 'A', .last_ch = 'Z', .x = 132, .y = 0 },
+    }, FontImageType::LCD);
+    p->font_medium_wide = create_font(xpm_font_medium_wide, 7, {
+        { .first_ch = 0, .last_ch = 0, .x = 0, .y = 0 },
+        { .first_ch = '0', .last_ch = '9', .x = 7, .y = 0 },
+        { .first_ch = 'A', .last_ch = 'Z', .x = 77, .y = 0 },
+    }, FontImageType::LCD);
+    p->font_medium = create_font(xpm_font_medium, 6, {
+        { .first_ch = 0, .last_ch = 0, .x = 0, .y = 0 },
+        { .first_ch = '0', .last_ch = '9', .x = 6, .y = 0 },
+        { .first_ch = 'A', .last_ch = 'Z', .x = 66, .y = 0 },
+    }, FontImageType::LCD);
+    p->font_small = create_font(xpm_font_small, 5, {
+        { .first_ch = '0', .last_ch = '9', .x = 0, .y = 0 },
+        { .first_ch = 'A', .last_ch = 'Z', .x = 50, .y = 0 },
+    }, FontImageType::Bitmap);
 }
 
 WMDockApp::~WMDockApp()
@@ -169,15 +184,11 @@ Image const* WMDockApp::create_lcd_bitmap(XPM xpm)
     return p->images.emplace_back(std::make_unique<BitmapLCD>(p->dpy, xpm)).get();
 }
 
-Font const* WMDockApp::create_font(XPM bitmap_xpm, XPM null_char_xpm, uint8_t char_start_, size_t char_w_)
+Font const* WMDockApp::create_font(XPM image_xpm, size_t char_w, std::vector<CharSequence> const& char_seqs, FontImageType type)
 {
-    return p->fonts.emplace_back(new Font(this, bitmap_xpm, null_char_xpm, char_start_, char_w_)).get();
+    return p->fonts.emplace_back(new Font(this, image_xpm, char_w, char_seqs, type)).get();
 }
 
-Font const* WMDockApp::create_font(XPM bitmap_xpm, uint8_t char_start_, size_t char_w_)
-{
-    return p->fonts.emplace_back(new Font(this, bitmap_xpm, nullptr, char_start_, char_w_)).get();
-}
 
 void WMDockApp::set_transparency_mask(XPM xpm)
 {

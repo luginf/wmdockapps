@@ -56,7 +56,7 @@ int main(int argc, char* argv[])
         localtime_r(&t, &tm);
 
         // draw time on LCD
-        frame.text(app.font_large_digits(), 10, 22,"%2d%02d", tm.tm_hour, tm.tm_min);
+        frame.text(app.font_large(), 10, 22,"%2d%02d", tm.tm_hour, tm.tm_min);
         
         // render the image in the dock
         frame.render();
