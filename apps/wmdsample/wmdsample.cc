@@ -23,7 +23,7 @@ int main(int argc, char* argv[])
 
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)
-    app.set_transparency_panel(3, 3, 58, 58);
+    app.draw_panel_to_mask(3, 3, 58, 58);
 
     // main loop
     while (auto frame = app.next_frame()) {

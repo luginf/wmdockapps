@@ -44,10 +44,10 @@ struct WMDockApp::priv
     std::vector<std::unique_ptr<wmd::Image>> images {};
     std::vector<std::unique_ptr<wmd::Font>> fonts {};
 
-    wmd::Font const* font_large = nullptr;
-    wmd::Font const* font_medium = nullptr;
-    wmd::Font const* font_medium_wide = nullptr;
-    wmd::Font const* font_small = nullptr;
+    Font const* font_large = nullptr;
+    Font const* font_medium = nullptr;
+    Font const* font_medium_wide = nullptr;
+    Font const* font_small = nullptr;
 
     Config config;
 };
