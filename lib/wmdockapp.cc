@@ -222,37 +222,6 @@ void WMDockApp::draw_rectangle_to_mask(int x, int y, int w, int h)
     XFreeGC(p->dpy, gct);
 }
 
-/*
-void WMDockApp::set_transparency_mask(XPM xpm)
-{
-    if (p->clip_mask != None)
-        XFreePixmap(p->dpy, p->clip_mask);
-
-    XpmAttributes attr {};
-    Pixmap pixmap;
-    if (XpmCreatePixmapFromData(p->dpy, p->root, xpm, &pixmap, &p->clip_mask, &attr) != XpmSuccess)
-        throw std::runtime_error("Could not load XPM pixmap.");
-    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
-}
-
-void WMDockApp::set_transparency_panel(int x, int y, int w, int h)
-{
-    // create empty transparency mask
-    if (p->clip_mask != None)
-        XFreePixmap(p->dpy, p->clip_mask);
-    p->clip_mask = XCreatePixmap(p->dpy, p->root, (unsigned) w, (unsigned) h, 1);
-
-    XGCValues gcvt;
-    gcvt.foreground = 0;   // transparent
-    GC gct = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
-    XFillRectangle(p->dpy, p->clip_mask, gct, 0, 0, w, h);
-    XSetForeground(p->dpy, gct, 1);
-    XFillRectangle(p->dpy, p->clip_mask, gct, 0, 1, (unsigned) w, (unsigned) h-1);
-    XFillRectangle(p->dpy, p->clip_mask, gct, 1, 0, (unsigned) w-1, (unsigned) h);
-    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, x, y, p->clip_mask, ShapeSet);
-    XFreeGC(p->dpy, gct);
-}
-
 Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)
 {
     return Frame(this, max_wait);
