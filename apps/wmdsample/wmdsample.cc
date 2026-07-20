@@ -23,14 +23,14 @@ int main(int argc, char* argv[])
 
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)
-    app.draw_panel_to_mask(3, 3, 58, 58);
+    app.draw_panel_to_mask(3, 3, 58, 38);
 
     // main loop
     while (auto frame = app.next_frame()) {
 
         // draw panel, if user clicks the panel then the result is true
         bool next_panel = false;
-        if (frame.panel("#panel", 3, 3, 58, 58, panels[panel]))
+        if (frame.panel("#panel", 3, 3, 58, 38, panels[panel]))
             next_panel = true;
 
         // get current time
@@ -41,11 +41,11 @@ int main(int argc, char* argv[])
         // draw time on LCD
         //frame.text(app.font_medium_wide(), panels[panel], 10, 12, "%2d%02d", tm.tm_hour, tm.tm_min);
         frame.text({ app.font_small(), { 255, 0, 0 } }, 10, 12, "HELLO");
-        frame.draw(image, panels[panel], 10, 40);
-        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Off }, 10, 50);
-        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Dim }, 15, 50);
-        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::On }, 20, 50);
-        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Bright }, 25, 50);
+        frame.draw(image, panels[panel], 10, 22);
+        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Off }, 10, 30);
+        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Dim }, 15, 30);
+        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::On }, 20, 30);
+        frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Bright }, 25, 30);
 
         frame.draw_line({ 0, 0, 255 }, 10, 10, 40, 30);
 

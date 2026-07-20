@@ -101,13 +101,6 @@ public:
     [[gnu::format(printf, 5, 6)]] void text(TextConfig const& cfg, int pos_x, int pos_y, const char* fmt, ...);
     void text(TextConfig const& cfg, int pos_x, int pos_y, std::string const& txt) { text(cfg, pos_x, pos_y, "%s", txt.c_str()); }
 
-    /*
-    void text(Font const* font, int pos_x, int pos_y, std::string const& text);
-    void text(Font const* font, Color const& color, int pos_x, int pos_y, std::string const& text);
-    [[gnu::format(printf, 5, 6)]] void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
-    [[gnu::format(printf, 6, 7)]] void text(Font const* font, Color const& color, int pos_x, int pos_y, const char* fmt, ...);
-     */
-
     [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
     void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
