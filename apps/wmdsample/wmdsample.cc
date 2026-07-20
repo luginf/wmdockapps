@@ -40,14 +40,14 @@ int main(int argc, char* argv[])
 
         // draw time on LCD
         //frame.text(app.font_medium_wide(), panels[panel], 10, 12, "%2d%02d", tm.tm_hour, tm.tm_min);
-        frame.text({ app.font_small(), { 255, 0, 0 } }, 10, 12, "HELLO");
+        frame.text({ app.font_tiny() }, 10, 12, "Hello!");
         frame.draw(image, panels[panel], 10, 22);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Off }, 10, 30);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Dim }, 15, 30);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::On }, 20, 30);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Bright }, 25, 30);
 
-        frame.draw_line({ 0, 0, 255 }, 10, 10, 40, 30);
+        // frame.draw_line({ 0, 0, 255 }, 10, 10, 40, 30);
 
         // render the image in the dock
         frame.render();

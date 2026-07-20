@@ -48,6 +48,7 @@ struct WMDockApp::priv
     Font const* font_medium = nullptr;
     Font const* font_medium_wide = nullptr;
     Font const* font_small = nullptr;
+    Font const* font_tiny = nullptr;
 
     Config config;
 };

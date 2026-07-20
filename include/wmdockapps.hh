@@ -140,6 +140,7 @@ public:
     [[nodiscard]] Font const* font_medium() const;
     [[nodiscard]] Font const* font_medium_wide() const;
     [[nodiscard]] Font const* font_small() const;
+    [[nodiscard]] Font const* font_tiny() const;
 
     [[nodiscard]] bool                       option_b(std::string const& long_opt) const;
     [[nodiscard]] std::optional<int>         option_i(std::string const& long_opt) const;

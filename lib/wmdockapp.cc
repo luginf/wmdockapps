@@ -21,12 +21,12 @@
 #include "xpm/font_medium.xpm"
 #include "xpm/font_medium_wide.xpm"
 #include "xpm/font_small.xpm"
+#include "xpm/font_tiny.xpm"
 #pragma GCC diagnostic pop
 
 #include "font.hh"
 #include "image.hh"
 #include "wmdockapps.hh"
-
 
 using namespace std::string_literals;
 
@@ -36,6 +36,7 @@ Font const* WMDockApp::font_large() const { return p->font_large; }
 Font const* WMDockApp::font_medium() const { return p->font_medium; }
 Font const* WMDockApp::font_medium_wide() const { return p->font_medium_wide; }
 Font const* WMDockApp::font_small() const { return p->font_small; }
+Font const* WMDockApp::font_tiny() const { return p->font_tiny; }
 
 WMDockApp::priv::priv(int argc, char* argv[], std::vector<CustomArg> const& args, const char* name, const char* description)
     : config(argc, argv, args, name, description)
@@ -159,6 +160,9 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     p->font_small = create_font(xpm_font_small, 5, {
         { .first_ch = '0', .last_ch = '9', .x = 0, .y = 0 },
         { .first_ch = 'A', .last_ch = 'Z', .x = 50, .y = 0 },
+    }, FontImageType::Bitmap);
+    p->font_tiny = create_font(xpm_font_tiny, 4, {
+        { .first_ch = '!', .last_ch = '}', .x = 0, .y = 0 },
     }, FontImageType::Bitmap);
 }
 
