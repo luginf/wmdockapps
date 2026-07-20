@@ -34,7 +34,7 @@ int main(int argc, char* argv[])
 
     auto const& lcd = app.create_lcd_bitmap(pixmap);
 
-    app.set_transparency_panel(3, 3, 58, 58);
+    app.draw_panel_to_mask(3, 3, 58, 58);
 
     while (auto frame = app.next_frame()) {
         if (frame.panel("#panel_colors", 3, 3, 58, 58))
