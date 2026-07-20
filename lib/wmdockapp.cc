@@ -206,9 +206,9 @@ void WMDockApp::draw_panel_to_mask(int x, int y, int w, int h)
     XFreeGC(p->dpy, gct);
 }
 
-void WMDockApp::draw_image_to_mask(Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+void WMDockApp::draw_image_to_mask(Image const* image, int pos_x, int pos_y)
 {
-
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, pos_x, pos_y, image->mask, ShapeSet);
 }
 
 void WMDockApp::draw_rectangle_to_mask(int x, int y, int w, int h)

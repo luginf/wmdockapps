@@ -112,7 +112,7 @@ public:
     WMD_NON_MOVEABLE(WMDockApp)
 
     void draw_panel_to_mask(int x, int y, int w, int h);
-    void draw_image_to_mask(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw_image_to_mask(Image const* image, int pos_x=0, int pos_y=0);
     void draw_rectangle_to_mask(int x, int y, int w, int h);
 
     [[nodiscard]] Image const* create_color_image(XPM xpm);
