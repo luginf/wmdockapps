@@ -15,16 +15,14 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
-#include <variant>
-#include <unordered_map>
+#include <vector>
 
 #define WMD_PIMPL private: struct priv; std::unique_ptr<priv> p;
 #define WMD_NON_COPYABLE(klass) public: klass(klass const&) = delete; klass& operator=(klass const&) = delete;
 #define WMD_NON_MOVEABLE(klass) public: klass(klass&&) noexcept = delete; klass& operator=(klass&&) noexcept = delete;
 #define WMD_DEFAULT_MOVEABLE(klass) public: klass(klass&&) noexcept = default; klass& operator=(klass&&) noexcept = default;
-
-using namespace std::chrono_literals;
 
 namespace wmd {
 
@@ -36,8 +34,6 @@ using XPM = char**;
 
 class Image;
 class Font;
-
-struct RGBColor { uint8_t r=255, g=0, b=254; };
 
 enum class Panel { Normal, Backlight, Warning, Error };
 enum class LCDColor { Off, Dim, On, Bright };
@@ -57,6 +53,18 @@ struct CharSequence {
 
 enum class FontImageType { LCD, Bitmap };
 
+struct RGBColor { uint8_t r=255, g=0, b=254; };
+
+struct Color {
+    Color(Panel panel_=Panel::Normal, LCDColor lcd_color_=LCDColor::On);
+    Color(uint8_t r, uint8_t g, uint8_t b);
+    Color(RGBColor const& color);
+    ~Color();
+
+    WMD_PIMPL
+    friend class Image; friend class Frame; friend class ImageColor; friend class BitmapLCD; friend class ImageLCD;
+};
+
 //
 // main classes
 //
@@ -70,22 +78,22 @@ public:
 
     [[nodiscard]] explicit operator bool() const;  // return false if the application should quit
 
-    [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
-    void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
+    void draw_point(Color const& color, int pos_x, int pos_y);
+    void draw_line(Color const& color, int x1, int y1, int x2, int y2);
+    void draw_rectangle(Color const& color, int x, int y, unsigned int w, unsigned int h, bool filled=false);
 
     [[nodiscard]] bool draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, Panel panel, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] bool draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    void draw(Image const* image, Panel panel, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    void draw(Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
     void text(Font const* font, int pos_x, int pos_y, std::string const& text);
-    void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
-    void text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text);
-    void text(Font const* font, Panel panel, int pos_x, int pos_y, const char* fmt, ...);
-    void text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, std::string const& text);
-    void text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, const char* fmt, ...);
+    void text(Font const* font, Color const& color, int pos_x, int pos_y, std::string const& text);
+    [[gnu::format(printf, 5, 6)]] void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
+    [[gnu::format(printf, 6, 7)]] void text(Font const* font, Color const& color, int pos_x, int pos_y, const char* fmt, ...);
+
+    [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
+    void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
     void render();
 
@@ -101,7 +109,7 @@ public:
     ~WMDockApp();
 
     WMD_NON_COPYABLE(WMDockApp)
-    WMD_DEFAULT_MOVEABLE(WMDockApp)
+    WMD_NON_MOVEABLE(WMDockApp)
 
     [[nodiscard]] Image const* create_color_image(XPM xpm);
     [[nodiscard]] Image const* create_lcd_image(XPM xpm);
@@ -111,7 +119,7 @@ public:
     void set_transparency_mask(XPM xpm);
     void set_transparency_panel(int x, int y, int w, int h);
 
-    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=50ms);
+    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=std::chrono::milliseconds{50});
 
     [[nodiscard]] Font const* font_large() const;
     [[nodiscard]] Font const* font_medium() const;
@@ -131,4 +139,4 @@ public:
 
 }
 
-#endif //WMDOCKAPPS_WMDOCKAPP_HH
+#endif //WMDOCKAPPS_HH

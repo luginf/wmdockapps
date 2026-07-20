@@ -76,69 +76,28 @@ Frame::operator bool() const
     return p->running;
 }
 
-void Frame::render()
+void Frame::draw_point(Color const& color, int pos_x, int pos_y)
 {
-    auto X = p->app->p.get();
-    XCopyArea(X->dpy, X->buffer, X->icon_win, X->gc, 0, 0, X->size, X->size, 0, 0);
-    XFlush(X->dpy);
+    p->set_xcolor(color);
+    XDrawPoint(p->app->p->dpy, p->app->p->buffer, p->app->p->gc, pos_x, pos_y);
 }
 
-bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
+void Frame::draw_line(Color const& color, int x1, int y1, int x2, int y2)
 {
-    Theme const& theme = p->app->p->config.theme();
-
-    PanelColors c;
-    switch (type) {
-        case Panel::Normal:    c = theme.panel_normal; break;
-        case Panel::Backlight: c = theme.panel_backlight; break;
-        case Panel::Warning:   c = theme.panel_warning; break;
-        case Panel::Error:     c = theme.panel_error; break;
-        default: abort();
-    }
-
-    auto dpy = p->app->p->dpy;
-    auto gc = p->app->p->gc;
-    auto buffer = p->app->p->buffer;
-
-    XSetForeground(dpy, gc, xcolor(c.bg));
-    XFillRectangle(dpy, buffer, gc, x + 4, y + 4, (uint32_t) (w - 6), (uint32_t) (h - 6));
-
-    XSetForeground(dpy, gc, xcolor(c.bevel_dark));
-    XDrawLine(dpy, buffer, gc, x+1, y, x+w-2, y);
-    XDrawLine(dpy, buffer, gc, x, y+1, x, y+h-2);
-    XDrawLine(dpy, buffer, gc, x, y+h-2, x+w-3, y+h-2);
-    XDrawLine(dpy, buffer, gc, x+w-2, y, x+w-2, y+h-3);
-    XDrawPoint(dpy, buffer, gc, x+1, y+1);
-
-    XSetForeground(dpy, gc, xcolor(c.bevel_dark_2));
-    XDrawLine(dpy, buffer, gc, x+2, y+1, x+w-3, y+1);
-    XDrawLine(dpy, buffer, gc, x+1, y+2, x+1, y+h-3);
-    XDrawPoint(dpy, buffer, gc, x+2, y+2);
-
-    XSetForeground(dpy, gc, xcolor(c.bevel_dark_3));
-    XDrawLine(dpy, buffer, gc, x+3, y+2, x+w-3, y+2);
-    XDrawLine(dpy, buffer, gc, x+2, y+3, x+2, y+h-3);
-    XDrawPoint(dpy, buffer, gc, x+3, y+3);
-
-    XSetForeground(dpy, gc, xcolor(c.bevel_dark_4));
-    XDrawLine(dpy, buffer, gc, x+4, y+3, x+w-3, y+3);
-    XDrawLine(dpy, buffer, gc, x+3, y+4, x+3, y+h-3);
-    XDrawPoint(dpy, buffer, gc, x+4, y+4);
-
-    XSetForeground(dpy, gc, xcolor(c.bevel_light));
-    XDrawLine(dpy, buffer, gc, x+1, y+h-1, x+w-2, y+h-1);
-    XDrawLine(dpy, buffer, gc, x+w-1, y+1, x+w-1, y+h-2);
-    XDrawPoint(dpy, buffer, gc, x+w-2, y+h-2);
-
-    return p->add_id(id, x, y, w, h);
+    p->set_xcolor(color);
+    XDrawLine(p->app->p->dpy, p->app->p->buffer, p->app->p->gc, x1, y1, x2, y2);
 }
 
-void Frame::panel(int x, int y, int w, int h, Panel type)
+void Frame::draw_rectangle(Color const& color, int x, int y, unsigned int w, unsigned int h, bool filled)
 {
-    (void) panel("", x, y, w, h, type);
+    p->set_xcolor(color);
+    if (filled)
+        XFillRectangle(p->app->p->dpy, p->app->p->buffer, p->app->p->gc, x, y, w, h);
+    else
+        XDrawRectangle(p->app->p->dpy, p->app->p->buffer, p->app->p->gc, x, y, w, h);
 }
 
-bool Frame::draw(std::string const& id, Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+bool Frame::draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
     auto dpy = p->app->p->dpy;
     auto gc = p->app->p->gc;
@@ -149,31 +108,16 @@ bool Frame::draw(std::string const& id, Image const* image, Panel panel, LCDColo
         XSetClipOrigin(dpy, gc, pos_x - src_x, pos_y - src_y);
     }
 
-    Pixmap src = image->image(p->app->p->config.theme(), panel, color);
+    Pixmap src = image->image(p->app->p->config.theme(), color);
     XCopyArea(dpy, src, buffer, gc, src_x, src_y, w ? w : (image->w - src_x), h ? h : (image->h - src_y), pos_x, pos_y);
     XSetClipMask(dpy, gc, None);
 
     return p->add_id(id, pos_x, pos_y, (image->w - src_x), h ? h : (image->h - src_y));
 }
 
-bool Frame::draw(std::string const& id, Image const* image, Panel panel, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
-{
-    return draw(id, image, panel, LCDColor::On, pos_x, pos_y, src_x, src_y, w, h);
-}
-
 bool Frame::draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    return draw(id, image, Panel::Normal, LCDColor::On, pos_x, pos_y, src_x, src_y, w, h);
-}
-
-void Frame::draw(Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
-{
-    (void) draw("", image, panel, color, pos_x, pos_y, src_x, src_y, w, h);
-}
-
-void Frame::draw(Image const* image, Panel panel, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
-{
-    (void) draw("", image, panel, pos_x, pos_y, src_x, src_y, w, h);
+    return draw(id, image, Color {}, pos_x, pos_y, src_x, src_y, w, h);
 }
 
 void Frame::draw(Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
@@ -181,7 +125,12 @@ void Frame::draw(Image const* image, int pos_x, int pos_y, int src_x, int src_y,
     (void) draw("", image, pos_x, pos_y, src_x, src_y, w, h);
 }
 
-void Frame::text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, std::string const& text)
+void Frame::draw(Image const* image, Color const& color, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
+{
+    (void) draw("", image, color, pos_x, pos_y, src_x, src_y, w, h);
+}
+
+void Frame::text(Font const* font, Color const& color, int pos_x, int pos_y, std::string const& text)
 {
     // draw chars
     const char* c = text.data();
@@ -189,17 +138,17 @@ void Frame::text(Font const* font, Panel panel, LCDColor color, int pos_x, int p
         auto cp = font->char_pos(*c);
 
         if (cp.null_x)
-            draw(font->image, panel, color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
+            draw(font->image, color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
 
         if (cp.x)
-            draw(font->image, panel, color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
+            draw(font->image, color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
 
         pos_x += (int) cp.w;
         ++c;
     }
 }
 
-void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, const char* fmt, ...)
+void Frame::text(Font const* font, Color const& color, int pos_x, int pos_y, char const* fmt, ...)
 {
     va_list ap, ap2;
     va_start(ap, fmt);
@@ -209,13 +158,13 @@ void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, const char
     vsnprintf(buf, sz+1, fmt, ap2);
     va_end(ap2);
     va_end(ap);
-    text(font, panel, pos_x, pos_y, std::string(buf));
+    text(font, color, pos_x, pos_y, std::string(buf));
     free(buf);
 }
 
 void Frame::text(Font const* font, int pos_x, int pos_y, std::string const& text)
 {
-    this->text(font, Panel::Normal, pos_x, pos_y, text);
+    this->text(font, Color {}, pos_x, pos_y, text);
 }
 
 void Frame::text(Font const* font, int pos_x, int pos_y, char const* fmt, ...)
@@ -232,30 +181,68 @@ void Frame::text(Font const* font, int pos_x, int pos_y, char const* fmt, ...)
     free(buf);
 }
 
-void Frame::text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text)
+bool Frame::panel(std::string const& id, int x, int y, int w, int h, Panel type)
 {
-    this->text(font, panel, LCDColor::On, pos_x, pos_y, text);
+    Theme const& theme = p->app->p->config.theme();
+
+    PanelColors c;
+    switch (type) {
+        case Panel::Normal:    c = theme.panel_normal; break;
+        case Panel::Backlight: c = theme.panel_backlight; break;
+        case Panel::Warning:   c = theme.panel_warning; break;
+        case Panel::Error:     c = theme.panel_error; break;
+        default: abort();
+    }
+
+    draw_rectangle(c.bg, x + 4, y + 4, (uint32_t) (w - 6), (uint32_t) (h - 6), true);
+
+    draw_line(c.bevel_dark, x+1, y, x+w-2, y);
+    draw_line(c.bevel_dark, x, y+1, x, y+h-2);
+    draw_line(c.bevel_dark, x, y+h-2, x+w-3, y+h-2);
+    draw_line(c.bevel_dark, x+w-2, y, x+w-2, y+h-3);
+    draw_point(c.bevel_dark, x+1, y+1);
+
+    draw_line(c.bevel_dark_2, x+2, y+1, x+w-3, y+1);
+    draw_line(c.bevel_dark_2, x+1, y+2, x+1, y+h-3);
+    draw_point(c.bevel_dark_2, x+2, y+2);
+
+    draw_line(c.bevel_dark_3, x+3, y+2, x+w-3, y+2);
+    draw_line(c.bevel_dark_3, x+2, y+3, x+2, y+h-3);
+    draw_point(c.bevel_dark_3, x+3, y+3);
+
+    draw_line(c.bevel_dark_4, x+4, y+3, x+w-3, y+3);
+    draw_line(c.bevel_dark_4, x+3, y+4, x+3, y+h-3);
+    draw_point(c.bevel_dark_4, x+4, y+4);
+
+    draw_line(c.bevel_light, x+1, y+h-1, x+w-2, y+h-1);
+    draw_line(c.bevel_light, x+w-1, y+1, x+w-1, y+h-2);
+    draw_point(c.bevel_light, x+w-2, y+h-2);
+
+    return p->add_id(id, x, y, w, h);
 }
 
-void Frame::text(Font const* font, Panel panel, LCDColor color, int pos_x, int pos_y, const char* fmt, ...)
+void Frame::panel(int x, int y, int w, int h, Panel type)
 {
-    va_list ap, ap2;
-    va_start(ap, fmt);
-    va_copy(ap2, ap);
-    int sz = vsnprintf(nullptr, 0, fmt, ap);
-    char* buf = (char *) calloc(sz + 1, 1);
-    vsnprintf(buf, sz+1, fmt, ap2);
-    va_end(ap2);
-    va_end(ap);
-    text(font, panel, color, pos_x, pos_y, std::string(buf));
-    free(buf);
+    (void) panel("", x, y, w, h, type);
 }
 
+void Frame::render()
+{
+    auto X = p->app->p.get();
+    XCopyArea(X->dpy, X->buffer, X->icon_win, X->gc, 0, 0, X->size, X->size, 0, 0);
+    XFlush(X->dpy);
+}
 
 bool Frame::priv::add_id(std::string const& id, int x, int y, int w, int h) const {
     if (!id.empty())
         app->p->ids.emplace_back(id, x, y, w, h);
     return !id.empty() && ids_with_events.contains(id);
+}
+
+void Frame::priv::set_xcolor(Color const& color) const
+{
+    RGBColor const& fg = color.p->rgb_color ? *color.p->rgb_color : app->p->config.theme().color(color.p->panel, color.p->lcd_color);
+    XSetForeground(app->p->dpy, app->p->gc, xcolor(fg));
 }
 
 }

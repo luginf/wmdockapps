@@ -13,6 +13,7 @@
 #include "wmdockapps.hh"
 
 #include <cstdint>
+#include <unordered_map>
 
 #include "tomlc17.h"
 
@@ -58,7 +59,18 @@ struct Theme {
     static void load_themes_from_toml(toml_datum_t t, std::string const& path, std::unordered_map<std::string, Theme>& themes);
 };
 
+inline bool operator==(wmd::RGBColor const& a, wmd::RGBColor const& b) {
+    return a.r == b.r && a.g == b.g && a.b == b.b;
+}
 
 } // wmd
+
+// RGB hashing
+template <>
+struct std::hash<wmd::RGBColor> {
+    std::size_t operator()(wmd::RGBColor const& c) const noexcept {
+        return std::hash<std::uint32_t>{}((std::uint32_t(c.r) << 16) | (std::uint32_t(c.g) << 8) |  std::uint32_t(c.b));
+    }
+};
 
 #endif //WMDOCKAPPS_THEME_HH

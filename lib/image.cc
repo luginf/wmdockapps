@@ -12,6 +12,8 @@
 #include <cstring>
 #include <X11/xpm.h>
 
+#include "wmdockapp_priv.hh"
+
 namespace wmd {
 
 //
@@ -80,6 +82,13 @@ Image::~Image()
         XFreePixmap(dpy_, mask);
 }
 
+Pixmap Image::image([[maybe_unused]] Theme const& theme, Color const& color) const
+{
+    if (color.p->rgb_color)
+        throw std::runtime_error("Changing the color is only permitted for bitmaps.\n");
+    return None;
+}
+
 //
 // Image Color
 //
@@ -94,8 +103,9 @@ ImageColor::ImageColor(Display* dpy, XPM xpm)
     h = std::get<3>(t);
 }
 
-Pixmap ImageColor::image([[maybe_unused]] Theme const& theme, [[maybe_unused]] Panel panel, [[maybe_unused]] LCDColor color) const
+Pixmap ImageColor::image(Theme const& theme, Color const& color) const
 {
+    (void) Image::image(theme, color);
     return pixmap;
 }
 
@@ -123,8 +133,12 @@ ImageLCD::ImageLCD(Display* dpy, XPM xpm)
     free(new_xpm);
 }
 
-Pixmap ImageLCD::image(Theme const& theme, Panel panel, [[maybe_unused]] LCDColor color) const
+Pixmap ImageLCD::image(Theme const& theme, Color const& color) const
 {
+    (void) Image::image(theme, color);
+
+    Panel panel = color.p->panel;
+
     auto it = pixmaps_.find(panel);
     if (it != pixmaps_.end())
         return it->second;
@@ -178,9 +192,11 @@ BitmapLCD::BitmapLCD(Display* dpy, XPM xpm)
     free(new_xpm);
 }
 
-Pixmap BitmapLCD::image(Theme const& theme, Panel panel, LCDColor color) const
+Pixmap BitmapLCD::image(Theme const& theme, Color const& color) const
 {
-    auto it = pixmaps_.find({ panel, color });
+    RGBColor const& fg = color.p->rgb_color ? *color.p->rgb_color : theme.color(color.p->panel, color.p->lcd_color);
+
+    auto it = pixmaps_.find(fg);
     if (it != pixmaps_.end())
         return it->second;
 
@@ -191,7 +207,6 @@ Pixmap BitmapLCD::image(Theme const& theme, Panel panel, LCDColor color) const
         abort();
     }
 
-    RGBColor fg = theme.color(panel, color);
     XPM new_xpm = transform_xpm(xpm_, {
         { 1, SPRINTF("%c\tc None", xpm_[1][0]) },
         { 2, SPRINTF("%c\tc #%02X%02X%02X", xpm_[2][0], fg.r, fg.g, fg.b) },
@@ -201,7 +216,7 @@ Pixmap BitmapLCD::image(Theme const& theme, Panel panel, LCDColor color) const
 
     free_xpm(new_xpm);
 
-    return pixmaps_.emplace(std::make_pair(panel, color), std::get<0>(t)).first->second;
+    return pixmaps_.emplace(fg, std::get<0>(t)).first->second;
 }
 
 BitmapLCD::~BitmapLCD()

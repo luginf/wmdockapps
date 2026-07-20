@@ -52,6 +52,12 @@ struct WMDockApp::priv
     Config config;
 };
 
+struct Color::priv {
+    Panel                   panel = Panel::Normal;
+    LCDColor                lcd_color = LCDColor::On;
+    std::optional<RGBColor> rgb_color {};
+};
+
 }
 
 #endif //WMDOCKAPPS_WMDOCKAPP_HH

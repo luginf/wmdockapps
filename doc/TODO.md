@@ -49,14 +49,21 @@
     - Small 1: https://kottke.org/plus/type/silkscreen/ (silkscreen)
     - Small 2: https://github.com/cmvnd/fonts (lemon)
     - Tiny: https://fonts.google.com/specimen/Tiny5
-- [ ] Draw with custom colors
-  - [ ] Primitives
-  - [ ] Text
+- [x] Draw with custom colors
+  - [x] Primitives
+  - [x] Text
+  - [ ] Configurable panel
+  - [ ] Draw to mask
 - [ ] Controls
   - [ ] Buttons
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)
   - [ ] Slider
+  - [ ] Click area
+  - [ ] Improved events
+    - [ ] Which button was clicked, mouse wheel
+    - [ ] Mouse position
+  - [ ] 6x3 font: https://managore.itch.io/m3x6
 - [ ] Improve documentation
   - [ ] Full API
   - [ ] Details on how to build images

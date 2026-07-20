@@ -1,5 +1,7 @@
 #include "font.hh"
 
+#include "wmdockapp_priv.hh"
+
 namespace wmd {
 
 Font::Font(WMDockApp* app, XPM image_xpm_, size_t char_w_, std::vector<CharSequence> const& char_seqs_, FontImageType type)

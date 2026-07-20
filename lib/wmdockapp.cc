@@ -259,4 +259,25 @@ std::optional<std::string> WMDockApp::option_s(std::string const& long_opt) cons
 
 std::string WMDockApp::version() { return VERSION; }
 
+//
+// COLOR
+//
+
+Color::Color(Panel panel_, LCDColor lcd_color_)
+    : p(std::make_unique<Color::priv>(panel_, lcd_color_))
+{
+}
+
+Color::Color(uint8_t r, uint8_t g, uint8_t b)
+    : p(std::make_unique<Color::priv>(Panel::Normal, LCDColor::On, RGBColor(r, g, b)))
+{
+}
+
+Color::Color(RGBColor const& color)
+    : p(std::make_unique<Color::priv>(Panel::Normal, LCDColor::On, color))
+{
+}
+
+Color::~Color() = default;
+
 }
