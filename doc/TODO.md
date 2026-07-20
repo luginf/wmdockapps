@@ -55,6 +55,7 @@
   - [x] Draw to mask
 - [ ] Controls
   - [x] Text alignment
+  - [x] 6x3 font: https://managore.itch.io/m3x6
   - [ ] Buttons
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)
@@ -63,7 +64,6 @@
   - [ ] Improved events
     - [ ] Which button was clicked, mouse wheel
     - [ ] Mouse position
-  - [ ] 6x3 font: https://managore.itch.io/m3x6
 - [ ] Improve documentation
   - [ ] Full API
   - [ ] Details on how to build images
