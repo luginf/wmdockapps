@@ -130,54 +130,42 @@ void Frame::draw(Image const* image, Color const& color, int pos_x, int pos_y, i
     (void) draw("", image, color, pos_x, pos_y, src_x, src_y, w, h);
 }
 
-void Frame::text(Font const* font, Color const& color, int pos_x, int pos_y, std::string const& text)
+
+
+void Frame::text(TextConfig const& cfg, int pos_x, int pos_y, char const* fmt, ...)
 {
+    // get parameters
+    va_list ap, ap2;
+    va_start(ap, fmt);
+    va_copy(ap2, ap);
+    int sz = vsnprintf(nullptr, 0, fmt, ap);
+    char* buf = (char *) calloc(sz + 1, 1);
+    vsnprintf(buf, sz+1, fmt, ap2);
+    va_end(ap2);
+    va_end(ap);
+
+    // calculate text position
+    int w = (int) sz * cfg.font->char_w;
+    if (cfg.align == Align::Center)
+        pos_x -= w / 2;
+    else if (cfg.align == Align::Right)
+        pos_x -= w;
+
     // draw chars
-    const char* c = text.data();
+    const char* c = buf;
     while (*c) {
-        auto cp = font->char_pos(*c);
+        auto cp = cfg.font->char_pos(*c);
 
         if (cp.null_x)
-            draw(font->image, color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
+            draw(cfg.font->image, cfg.color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
 
         if (cp.x)
-            draw(font->image, color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
+            draw(cfg.font->image, cfg.color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
 
         pos_x += (int) cp.w;
         ++c;
     }
-}
 
-void Frame::text(Font const* font, Color const& color, int pos_x, int pos_y, char const* fmt, ...)
-{
-    va_list ap, ap2;
-    va_start(ap, fmt);
-    va_copy(ap2, ap);
-    int sz = vsnprintf(nullptr, 0, fmt, ap);
-    char* buf = (char *) calloc(sz + 1, 1);
-    vsnprintf(buf, sz+1, fmt, ap2);
-    va_end(ap2);
-    va_end(ap);
-    text(font, color, pos_x, pos_y, std::string(buf));
-    free(buf);
-}
-
-void Frame::text(Font const* font, int pos_x, int pos_y, std::string const& text)
-{
-    this->text(font, Color {}, pos_x, pos_y, text);
-}
-
-void Frame::text(Font const* font, int pos_x, int pos_y, char const* fmt, ...)
-{
-    va_list ap, ap2;
-    va_start(ap, fmt);
-    va_copy(ap2, ap);
-    int sz = vsnprintf(nullptr, 0, fmt, ap);
-    char* buf = (char *) calloc(sz + 1, 1);
-    vsnprintf(buf, sz+1, fmt, ap2);
-    va_end(ap2);
-    va_end(ap);
-    text(font, pos_x, pos_y, std::string(buf));
     free(buf);
 }
 

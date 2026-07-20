@@ -52,9 +52,9 @@
 - [x] Draw with custom colors
   - [x] Primitives
   - [x] Text
-  - [ ] Configurable panel
-  - [ ] Draw to mask
+  - [x] Draw to mask
 - [ ] Controls
+  - [x] Text alignment
   - [ ] Buttons
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)

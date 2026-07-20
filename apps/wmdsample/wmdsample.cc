@@ -40,7 +40,7 @@ int main(int argc, char* argv[])
 
         // draw time on LCD
         //frame.text(app.font_medium_wide(), panels[panel], 10, 12, "%2d%02d", tm.tm_hour, tm.tm_min);
-        frame.text(app.font_small(), { 255, 0, 0 }, 10, 12, "HELLO");
+        frame.text({ app.font_small(), { 255, 0, 0 } }, 10, 12, "HELLO");
         frame.draw(image, panels[panel], 10, 40);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Off }, 10, 50);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Dim }, 15, 50);

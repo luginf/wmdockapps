@@ -65,6 +65,17 @@ struct Color {
     friend class Image; friend class Frame; friend class ImageColor; friend class BitmapLCD; friend class ImageLCD;
 };
 
+enum class Align { Left, Center, Right };
+
+struct TextConfig {
+    TextConfig(Font const* font_, Color const& color_={}, Align align_=Align::Left)
+        :font(font_), color(color_), align(align_) {}
+
+    Font const*  font;
+    Color const& color;
+    Align        align;
+};
+
 //
 // main classes
 //
@@ -87,10 +98,15 @@ public:
     void draw(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw(Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
 
+    [[gnu::format(printf, 5, 6)]] void text(TextConfig const& cfg, int pos_x, int pos_y, const char* fmt, ...);
+    void text(TextConfig const& cfg, int pos_x, int pos_y, std::string const& txt) { text(cfg, pos_x, pos_y, "%s", txt.c_str()); }
+
+    /*
     void text(Font const* font, int pos_x, int pos_y, std::string const& text);
     void text(Font const* font, Color const& color, int pos_x, int pos_y, std::string const& text);
     [[gnu::format(printf, 5, 6)]] void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
     [[gnu::format(printf, 6, 7)]] void text(Font const* font, Color const& color, int pos_x, int pos_y, const char* fmt, ...);
+     */
 
     [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
     void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
@@ -111,19 +127,12 @@ public:
     WMD_NON_COPYABLE(WMDockApp)
     WMD_NON_MOVEABLE(WMDockApp)
 
-    void draw_panel_to_mask(int x, int y, int w, int h);
-    void draw_image_to_mask(Image const* image, int pos_x=0, int pos_y=0);
-    void draw_rectangle_to_mask(int x, int y, int w, int h);
+    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=std::chrono::milliseconds{50});
 
     [[nodiscard]] Image const* create_color_image(XPM xpm);
     [[nodiscard]] Image const* create_lcd_image(XPM xpm);
     [[nodiscard]] Image const* create_lcd_bitmap(XPM xpm);
     [[nodiscard]] Font const*  create_font(XPM image_xpm, size_t char_w, std::vector<CharSequence> const& char_seqs, FontImageType type);
-
-    void set_transparency_mask(XPM xpm);
-    void set_transparency_panel(int x, int y, int w, int h);
-
-    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=std::chrono::milliseconds{50});
 
     [[nodiscard]] Font const* font_large() const;
     [[nodiscard]] Font const* font_medium() const;
@@ -134,6 +143,10 @@ public:
     [[nodiscard]] std::optional<int>         option_i(std::string const& long_opt) const;
     [[nodiscard]] std::optional<double>      option_d(std::string const& long_opt) const;
     [[nodiscard]] std::optional<std::string> option_s(std::string const& long_opt) const;
+
+    void draw_panel_to_mask(int x, int y, int w, int h);
+    void draw_image_to_mask(Image const* image, int pos_x=0, int pos_y=0);
+    void draw_rectangle_to_mask(int x, int y, int w, int h);
 
     [[nodiscard]] static std::string version();
 
