@@ -56,14 +56,14 @@
 - [ ] Controls
   - [x] Text alignment
   - [x] 6x3 font: https://managore.itch.io/m3x6
+  - [x] Click area
+  - [x] Improved events
+    - [x] Which button was clicked, mouse wheel
+    - [x] Mouse position
   - [ ] Buttons
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)
   - [ ] Slider
-  - [ ] Click area
-  - [ ] Improved events
-    - [ ] Which button was clicked, mouse wheel
-    - [ ] Mouse position
 - [ ] Improve documentation
   - [ ] Full API
   - [ ] Details on how to build images
