@@ -27,6 +27,7 @@ struct WMDockApp::priv
              app_win        = None,
              icon_win       = None;
     GC       gc             = None;
+    GC       gc_mask        = None;
     Atom     delete_window  = None;
     Pixmap   buffer         = None;
     Pixmap   clip_mask      = None;
@@ -44,11 +45,19 @@ struct WMDockApp::priv
     std::vector<std::unique_ptr<wmd::Image>> images {};
     std::vector<std::unique_ptr<wmd::Font>> fonts {};
 
-    wmd::Font const* font_large_digits = nullptr;
-    wmd::Font const* font_medium = nullptr;
-    wmd::Font const* font_medium_lcd = nullptr;
+    Font const* font_large = nullptr;
+    Font const* font_medium = nullptr;
+    Font const* font_medium_wide = nullptr;
+    Font const* font_small = nullptr;
+    Font const* font_tiny = nullptr;
 
     Config config;
+};
+
+struct Color::priv {
+    Panel                   panel = Panel::Normal;
+    LCDColor                lcd_color = LCDColor::On;
+    std::optional<RGBColor> rgb_color {};
 };
 
 }

@@ -40,18 +40,30 @@
   - [x] Argument parsing
   - [x] Auto-generate man pages (?)
   - [x] Add static to pkgconfig
-- [ ] Create additional fonts
-- [ ] Draw with custom colors
-  - [ ] Primitives
-  - [ ] Text
+- [x] Create additional fonts
+  - [x] Font reorganization
+    - X-Large: get from wmnetload
+    - Large: exists
+    - Medium: exists
+    - Medium wide: build alpha
+    - Small 1: https://kottke.org/plus/type/silkscreen/ (silkscreen)
+    - Small 2: https://github.com/cmvnd/fonts (lemon)
+    - Tiny: https://fonts.google.com/specimen/Tiny5
+- [x] Draw with custom colors
+  - [x] Primitives
+  - [x] Text
+  - [x] Draw to mask
 - [ ] Controls
-  - [ ] Buttons
-  - [ ] Graph (horizontal bar)
-  - [ ] Graph (vertical bar)
-  - [ ] Slider
-- [ ] Improve documentation
-  - [ ] Full API
-  - [ ] Details on how to build images
+  - [x] Text alignment
+  - [x] 6x3 font: https://managore.itch.io/m3x6
+  - [x] Click area
+  - [x] Improved events
+    - [x] Which button was clicked, mouse wheel
+    - [x] Mouse position
+  - [x] Buttons
+    - [x] Multiple mask problems
+  - [x] Graph (horizontal bar)
+  - [x] Graph (vertical bar)
 - [ ] Applications
   - [ ] Essential
     - [ ] Clock
@@ -74,3 +86,6 @@
     - [ ] Mini solitaire (?)
     - [ ] Matrix
     - [ ] Space station tracker
+- [ ] Improve documentation
+  - [ ] Full API
+  - [ ] Details on how to build images

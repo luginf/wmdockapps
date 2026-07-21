@@ -28,7 +28,7 @@ public:
     WMD_NON_COPYABLE(Image)
     WMD_NON_MOVEABLE(Image)
 
-    [[nodiscard]] virtual Pixmap image(Theme const& theme, Panel panel, LCDColor color) const = 0;
+    [[nodiscard]] virtual Pixmap image(Theme const& theme, Color const& color) const;
 
     Pixmap mask = None;
     unsigned int w = 0, h = 0;
@@ -43,7 +43,8 @@ public:
     ImageColor(Display* dpy, XPM xpm);
     ~ImageColor() override;
 
-    [[nodiscard]] Pixmap image(Theme const& theme, Panel panel, LCDColor color) const override;
+    [[nodiscard]] virtual Pixmap image(Theme const& theme, Color const& color) const override;
+
 private:
     Pixmap pixmap;
 };
@@ -53,13 +54,10 @@ public:
     ImageLCD(Display* dpy, XPM xpm);
     ~ImageLCD() override;
 
-    [[nodiscard]] Pixmap image(Theme const& theme, Panel panel, LCDColor color) const override;
+    [[nodiscard]] virtual Pixmap image(Theme const& theme, Color const& color) const override;
+
 private:
     mutable std::unordered_map<Panel, Pixmap> pixmaps_;
-};
-
-struct PanelLCDColorHash {
-    size_t operator()(const std::pair<Panel, LCDColor>& p) const noexcept { return (static_cast<size_t>(p.first) << 16) ^  static_cast<size_t>(p.second); }
 };
 
 class BitmapLCD : public Image {
@@ -67,9 +65,10 @@ public:
     BitmapLCD(Display* dpy, XPM xpm);
     ~BitmapLCD() override;
 
-    [[nodiscard]] Pixmap image(Theme const& theme, Panel panel, LCDColor color) const override;
+    [[nodiscard]] virtual Pixmap image(Theme const& theme, Color const& color) const override;
+
 private:
-    mutable std::unordered_map<std::pair<Panel, LCDColor>, Pixmap, PanelLCDColorHash> pixmaps_;
+    mutable std::unordered_map<RGBColor, Pixmap> pixmaps_;
 };
 
 } // wmd

@@ -12,16 +12,16 @@
 
 #include "wmdockapps.hh"
 
-#include <unordered_set>
+#include <unordered_map>
 
 namespace wmd {
 
 struct Frame::priv {
-    WMDockApp*                      app;
-    bool                            running = true;
-    std::unordered_set<std::string> ids_with_events;    // list of ids that had some event
+    WMDockApp*                             app;
+    bool                                   running = true;
+    std::unordered_map<std::string, Event> ids_with_events;    // list of ids that had some event
 
-    bool add_id(std::string const& id, int x, int y, int w, int h) const;
+    void set_xcolor(Color const& color) const;
 };
 
 }

@@ -15,30 +15,92 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 #include <variant>
-#include <unordered_map>
+#include <vector>
 
 #define WMD_PIMPL private: struct priv; std::unique_ptr<priv> p;
 #define WMD_NON_COPYABLE(klass) public: klass(klass const&) = delete; klass& operator=(klass const&) = delete;
 #define WMD_NON_MOVEABLE(klass) public: klass(klass&&) noexcept = delete; klass& operator=(klass&&) noexcept = delete;
 #define WMD_DEFAULT_MOVEABLE(klass) public: klass(klass&&) noexcept = default; klass& operator=(klass&&) noexcept = default;
 
-using namespace std::chrono_literals;
-
 namespace wmd {
+
+//
+// aux classes/enums
+//
 
 using XPM = char**;
 
 class Image;
 class Font;
 
-//
-// main functions
-//
-
 enum class Panel { Normal, Backlight, Warning, Error };
 enum class LCDColor { Off, Dim, On, Bright };
+
+enum class ArgType { Boolean, Integer, Double, String };
+struct CustomArg {
+    char        short_opt;
+    std::string long_opt;
+    std::string help_text;
+    ArgType     arg_type;
+};
+
+struct CharSequence {
+    char first_ch, last_ch;
+    int x, y;
+};
+
+enum class FontImageType { LCD, Bitmap };
+
+struct RGBColor { uint8_t r=255, g=0, b=254; };
+
+struct Color {
+    Color(Panel panel_=Panel::Normal, LCDColor lcd_color_=LCDColor::On);
+    Color(uint8_t r, uint8_t g, uint8_t b);
+    Color(RGBColor const& color);
+    ~Color();
+
+    Color(Color const& other);
+    Color& operator=(Color const& other);
+
+    WMD_PIMPL
+    friend class Image; friend class Frame; friend class ImageColor; friend class BitmapLCD; friend class ImageLCD;
+};
+
+enum class Align { Left, Center, Right };
+
+struct TextConfig {
+    TextConfig(Font const* font_, Color const& color_={}, Align align_=Align::Left)
+        :font(font_), color(color_), align(align_) {}
+
+    Font const*  font;
+    Color const& color;
+    Align        align;
+};
+
+enum class MouseButton { Left, Middle, Right, WheelUp, WheelDown };
+
+struct Event {
+    MouseButton button;
+    int         pos_x, pos_y;
+};
+
+enum class Direction { Horizontal, Vertical, HorizontalInv };
+
+struct GraphSegment {
+    double start, end;
+    Color  color;
+};
+using GraphLine = std::variant<GraphSegment, std::vector<GraphSegment>>;
+using Graph = std::vector<GraphLine>;
+
+using GraphFunction = GraphLine(size_t n, void const* data);
+
+//
+// main classes
+//
 
 class Frame {
 public:
@@ -49,20 +111,27 @@ public:
 
     [[nodiscard]] explicit operator bool() const;  // return false if the application should quit
 
-    [[nodiscard]] bool panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
+    void draw_point(Color const& color, int pos_x, int pos_y);
+    void draw_line(Color const& color, int x1, int y1, int x2, int y2);
+    void draw_rectangle(Color const& color, int x, int y, unsigned int w, unsigned int h, bool filled=false);
+
+    [[nodiscard]] std::optional<Event> draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] std::optional<Event> draw(std::string const& id, Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    void draw(Image const* image, Color const& color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+
+    [[gnu::format(printf, 5, 6)]] void text(TextConfig const& cfg, int pos_x, int pos_y, const char* fmt, ...);
+    void text(TextConfig const& cfg, int pos_x, int pos_y, std::string const& txt) { text(cfg, pos_x, pos_y, "%s", txt.c_str()); }
+
+    [[nodiscard]] std::optional<Event> panel(std::string const& id, int x, int y, int w, int h, Panel type=Panel::Normal);
     void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, Panel panel, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    [[nodiscard]] bool draw(std::string const& id, Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    void draw(Image const* image, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    void draw(Image const* image, Panel panel, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
-    void draw(Image const* image, Panel panel, LCDColor color, int pos_x, int pos_y, int src_x=0, int src_y=0, int w=0, int h=0);
+    [[nodiscard]] std::optional<Event> event_area(std::string const& id, int x, int y, int w, int h);
 
-    void text(Font const* font, int pos_x, int pos_y, std::string const& text);
-    void text(Font const* font, int pos_x, int pos_y, const char* fmt, ...);
-    void text(Font const* font, Panel panel, int pos_x, int pos_y, std::string const& text);
-    void text(Font const* font, Panel panel, int pos_x, int pos_y, const char* fmt, ...);
+    [[nodiscard]] std::optional<Event> button(std::string const& text, int x, int y, int w, int h, bool toggled=false, Font const* font=nullptr);
+
+    void graph(int x, int y, int w, int h, Direction dir, GraphFunction graph_f, void const* data=nullptr);
+    void graph(int x, int y, int w, int h, Direction dir, Graph const& graph);
 
     void render();
 
@@ -72,41 +141,35 @@ private:
     WMD_PIMPL
 };
 
-enum class ArgType { Boolean, Integer, Double, String };
-struct CustomArg {
-    char        short_opt;
-    std::string long_opt;
-    std::string help_text;
-    ArgType     arg_type;
-};
-
 class WMDockApp {
 public:
     WMDockApp(int argc, char* argv[], std::vector<CustomArg> const& args, const char* instance_name, const char* description=nullptr);
     ~WMDockApp();
 
     WMD_NON_COPYABLE(WMDockApp)
-    WMD_DEFAULT_MOVEABLE(WMDockApp)
+    WMD_NON_MOVEABLE(WMDockApp)
 
-    Image const* create_color_image(XPM xpm);
-    Image const* create_lcd_image(XPM xpm);
-    Image const* create_lcd_bitmap(XPM xpm);
-    Font const*  create_font(XPM image_xpm, XPM null_char_xpm, uint8_t char_start, size_t char_w);
-    Font const*  create_font(XPM image_xpm, uint8_t char_start, size_t char_w);
+    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=std::chrono::milliseconds{50});
 
-    void set_transparency_mask(XPM xpm);
-    void set_transparency_panel(int x, int y, int w, int h);
+    [[nodiscard]] Image const* create_color_image(XPM xpm);
+    [[nodiscard]] Image const* create_lcd_image(XPM xpm);
+    [[nodiscard]] Image const* create_lcd_bitmap(XPM xpm);
+    [[nodiscard]] Font const*  create_font(XPM image_xpm, size_t char_w, std::vector<CharSequence> const& char_seqs, FontImageType type);
 
-    [[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait=50ms);
-
-    [[nodiscard]] Font const* font_large_digits() const;
+    [[nodiscard]] Font const* font_large() const;
     [[nodiscard]] Font const* font_medium() const;
-    [[nodiscard]] Font const* font_medium_lcd() const;
+    [[nodiscard]] Font const* font_medium_wide() const;
+    [[nodiscard]] Font const* font_small() const;
+    [[nodiscard]] Font const* font_tiny() const;
 
     [[nodiscard]] bool                       option_b(std::string const& long_opt) const;
     [[nodiscard]] std::optional<int>         option_i(std::string const& long_opt) const;
     [[nodiscard]] std::optional<double>      option_d(std::string const& long_opt) const;
     [[nodiscard]] std::optional<std::string> option_s(std::string const& long_opt) const;
+
+    void draw_panel_to_mask(int x, int y, int w, int h);
+    void draw_image_to_mask(Image const* image, int pos_x=0, int pos_y=0);
+    void draw_rectangle_to_mask(int x, int y, int w, int h);
 
     [[nodiscard]] static std::string version();
 
@@ -116,4 +179,4 @@ public:
 
 }
 
-#endif //WMDOCKAPPS_WMDOCKAPP_HH
+#endif //WMDOCKAPPS_HH
