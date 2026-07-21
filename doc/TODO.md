@@ -60,14 +60,10 @@
   - [x] Improved events
     - [x] Which button was clicked, mouse wheel
     - [x] Mouse position
-  - [ ] Buttons
-    - [ ] Buttons theme colors (?)
-    - [ ] Multiple mask problems
+  - [x] Buttons
+    - [x] Multiple mask problems
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)
-- [ ] Improve documentation
-  - [ ] Full API
-  - [ ] Details on how to build images
 - [ ] Applications
   - [ ] Essential
     - [ ] Clock
@@ -90,3 +86,6 @@
     - [ ] Mini solitaire (?)
     - [ ] Matrix
     - [ ] Space station tracker
+- [ ] Improve documentation
+  - [ ] Full API
+  - [ ] Details on how to build images

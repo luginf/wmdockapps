@@ -83,6 +83,8 @@ struct Event {
     int         pos_x, pos_y;
 };
 
+enum class Direction { Horizontal, Vertical };
+
 //
 // main classes
 //
