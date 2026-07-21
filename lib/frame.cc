@@ -18,7 +18,6 @@
 #include "wmdockapp_priv.hh"
 #include "wmdockapps.hh"
 
-
 namespace wmd {
 
 static unsigned long xcolor(RGBColor const& c)
@@ -251,6 +250,55 @@ std::optional<Event> Frame::button(std::string const& text_, int x, int y, int w
         text({ font, dark, Align::Center }, x + (w/2) + t, y + 2 + t, text_);
 
     return event_area(text_, x, y, w, h);
+}
+
+void Frame::graph(int x, int y, int w, int h, Direction dir, GraphFunction graph_f, void const* data)
+{
+    auto get_segments = [&](size_t i) {
+        auto lines = graph_f(i, data);
+        std::vector<GraphSegment> gss;
+        if (auto line = std::get_if<GraphSegment>(&lines); line)
+            gss.push_back(*line);
+        else if (auto ls = std::get_if<std::vector<GraphSegment>>(&lines); ls)
+            gss = *ls;
+        return gss;
+    };
+
+    if (dir == Direction::Horizontal) {
+        int xx = x;
+        for (int i = 0; i < w; ++i) {
+            for (GraphSegment const& gs: get_segments(i)) {
+                draw_line(gs.color, xx, y + (int) ((double) h * (1.0 - std::clamp(gs.start, 0.0, 1.0))), xx, y + (int) ((double) h * (1.0 - std::clamp(gs.end, 0.0, 1.0))));
+                ++xx;
+            }
+        }
+    } else if (dir == Direction::HorizontalInv) {
+        int xx = x + w - 1;
+        for (int i = 0; i < w; ++i) {
+            for (GraphSegment const& gs: get_segments(i)) {
+                draw_line(gs.color, xx, y + (int) ((double) h * (1.0 - std::clamp(gs.start, 0.0, 1.0))), xx, y + (int) ((double) h * (1.0 - std::clamp(gs.end, 0.0, 1.0))));
+                --xx;
+            }
+        }
+    } else if (dir == Direction::Vertical) {
+        int yy = y;
+        for (int i = 0; i < h; ++i) {
+            for (GraphSegment const& gs: get_segments(i)) {
+                draw_line(gs.color, x + (int) ((double) w * (std::clamp(gs.start, 0.0, 1.0))), yy, x + (int) ((double) w * (std::clamp(gs.end, 0.0, 1.0))), yy);
+                ++yy;
+            }
+        }
+    }
+}
+
+void Frame::graph(int x, int y, int w, int h, Direction dir, Graph const& graph)
+{
+    this->graph(x, y, w, h, dir, [](size_t i, void const* data) -> GraphLine {
+        auto const* g = (Graph const* ) data;
+        if (i >= g->size())
+            return GraphSegment { 0.0, 0.0, {} };
+        return g->at(i);
+    }, (void const *) &graph);
 }
 
 void Frame::render()

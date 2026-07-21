@@ -282,6 +282,17 @@ Color::Color(RGBColor const& color)
 {
 }
 
+Color::Color(Color const& other)
+{
+    p = std::make_unique<Color::priv>(other.p->panel, other.p->lcd_color, other.p->rgb_color);
+}
+
+Color& Color::operator=(Color const& other)
+{
+    p = std::make_unique<Color::priv>(other.p->panel, other.p->lcd_color, other.p->rgb_color);
+    return *this;
+}
+
 Color::~Color() = default;
 
 }

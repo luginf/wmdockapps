@@ -38,6 +38,11 @@ int main(int argc, char* argv[])
         if (frame.panel("#panel", 3, 3, 58, 38, panels[panel]))
             next_panel = true;
 
+        frame.graph(6, 6, 52, 32, wmd::Direction::HorizontalInv, [](size_t i, void const*) -> wmd::GraphLine {
+            return wmd::GraphSegment { 0.0, ((double) i * 0.025), {} };
+        });
+
+        /*
         // get current time
         std::time_t t = std::time(nullptr);
         std::tm tm{};
@@ -58,6 +63,7 @@ int main(int argc, char* argv[])
             toggled = !toggled;
             printf("%d\n", toggled);
         }
+         */
 
         // render the image in the dock
         frame.render();

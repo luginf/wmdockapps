@@ -17,6 +17,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <variant>
 #include <vector>
 
 #define WMD_PIMPL private: struct priv; std::unique_ptr<priv> p;
@@ -61,6 +62,9 @@ struct Color {
     Color(RGBColor const& color);
     ~Color();
 
+    Color(Color const& other);
+    Color& operator=(Color const& other);
+
     WMD_PIMPL
     friend class Image; friend class Frame; friend class ImageColor; friend class BitmapLCD; friend class ImageLCD;
 };
@@ -83,7 +87,16 @@ struct Event {
     int         pos_x, pos_y;
 };
 
-enum class Direction { Horizontal, Vertical };
+enum class Direction { Horizontal, Vertical, HorizontalInv };
+
+struct GraphSegment {
+    double start, end;
+    Color  color;
+};
+using GraphLine = std::variant<GraphSegment, std::vector<GraphSegment>>;
+using Graph = std::vector<GraphLine>;
+
+using GraphFunction = GraphLine(size_t n, void const* data);
 
 //
 // main classes
@@ -116,6 +129,9 @@ public:
     [[nodiscard]] std::optional<Event> event_area(std::string const& id, int x, int y, int w, int h);
 
     [[nodiscard]] std::optional<Event> button(std::string const& text, int x, int y, int w, int h, bool toggled=false, Font const* font=nullptr);
+
+    void graph(int x, int y, int w, int h, Direction dir, GraphFunction graph_f, void const* data=nullptr);
+    void graph(int x, int y, int w, int h, Direction dir, Graph const& graph);
 
     void render();
 
