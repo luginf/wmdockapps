@@ -1,5 +1,37 @@
 #include "../../include/wmdockapps.hh"
 
+int main(int argc, char* argv[])
+{
+    bool backlight = false;
+
+    // initialize dock
+    wmd::WMDockApp app(argc, argv, {}, "wmdsample", "WMDSample");
+
+    // set the transparent area
+    // (without setting a transparency, the whole dock background is black)
+    app.draw_panel_to_mask(3, 3, 58, 58);
+
+    // main loop
+    while (auto frame = app.next_frame()) {
+
+        // draw panel, if user clicks the panel_colors then the result is true
+        if (frame.panel("#panel_colors", 3, 3, 58, 58, backlight ? wmd::Panel::Backlight : wmd::Panel::Normal))
+            backlight = !backlight;
+
+        // get current time
+        std::time_t t = std::time(nullptr);
+        std::tm tm {};
+        localtime_r(&t, &tm);
+
+        // draw time on LCD
+        frame.text(app.font_large(), 10, 22,"%2d%02d", tm.tm_hour, tm.tm_min);
+
+        // render the image in the dock
+        frame.render();
+    }
+}
+
+#if 0
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wwrite-strings"
 #include "lcd.xpm"
@@ -76,3 +108,4 @@ int main(int argc, char* argv[])
         }
     }
 }
+#endif
