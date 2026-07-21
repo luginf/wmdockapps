@@ -140,6 +140,9 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     if (p->clip_mask != None)
         XFreePixmap(p->dpy, p->clip_mask);
     p->clip_mask = XCreatePixmap(p->dpy, p->root, (unsigned) p->size, (unsigned) p->size, 1);
+    XGCValues gcvt;
+    gcvt.foreground = 0;   // transparent
+    p->gc_mask = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
 
     // create fonts (TODO - method for creating fonts)
     p->font_large = create_font(xpm_font_large, 12, {
@@ -171,8 +174,10 @@ WMDockApp::~WMDockApp()
     p->images.clear();
     p->fonts.clear();
 
-    if (p->clip_mask != None)
-        XFreePixmap(p->dpy, p->clip_mask);
+    XFreeGC(p->dpy, p->gc);
+    XFreeGC(p->dpy, p->gc_mask);
+
+    XFreePixmap(p->dpy, p->clip_mask);
     XFreePixmap(p->dpy, p->buffer);
 
     XCloseDisplay(p->dpy);
@@ -200,30 +205,23 @@ Font const* WMDockApp::create_font(XPM image_xpm, size_t char_w, std::vector<Cha
 
 void WMDockApp::draw_panel_to_mask(int x, int y, int w, int h)
 {
-    XGCValues gcvt;
-    gcvt.foreground = 0;   // transparent
-    GC gct = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
-    XSetForeground(p->dpy, gct, 1);
-    XFillRectangle(p->dpy, p->clip_mask, gct, 0, 1, (unsigned) w, (unsigned) h-2);
-    XFillRectangle(p->dpy, p->clip_mask, gct, 1, 0, (unsigned) w-2, (unsigned) h);
-    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, x, y, p->clip_mask, ShapeSet);
-    XFreeGC(p->dpy, gct);
+    XSetForeground(p->dpy, p->gc_mask, 1);
+    XFillRectangle(p->dpy, p->clip_mask, p->gc_mask, x, y+1, (unsigned) w, (unsigned) h-2);
+    XFillRectangle(p->dpy, p->clip_mask, p->gc_mask, x+1, y, (unsigned) w-2, (unsigned) h);
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
 }
 
 void WMDockApp::draw_image_to_mask(Image const* image, int pos_x, int pos_y)
 {
+    // TODO - is this actually working?
     XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, pos_x, pos_y, image->mask, ShapeSet);
 }
 
 void WMDockApp::draw_rectangle_to_mask(int x, int y, int w, int h)
 {
-    XGCValues gcvt;
-    gcvt.foreground = 0;   // transparent
-    GC gct = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
-    XSetForeground(p->dpy, gct, 1);
-    XFillRectangle(p->dpy, p->clip_mask, gct, 0, 0, (unsigned) w, (unsigned) h);
-    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, x, y, p->clip_mask, ShapeSet);
-    XFreeGC(p->dpy, gct);
+    XSetForeground(p->dpy, p->gc_mask, 1);
+    XFillRectangle(p->dpy, p->clip_mask, p->gc_mask, x, y, (unsigned) w, (unsigned) h);
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
 }
 
 Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)

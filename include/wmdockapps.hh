@@ -113,6 +113,8 @@ public:
 
     [[nodiscard]] std::optional<Event> event_area(std::string const& id, int x, int y, int w, int h);
 
+    [[nodiscard]] std::optional<Event> button(std::string const& text, int x, int y, int w, int h, bool toggled=false, Font const* font=nullptr);
+
     void render();
 
 private:

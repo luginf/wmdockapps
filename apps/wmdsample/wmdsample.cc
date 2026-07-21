@@ -16,6 +16,8 @@ int main(int argc, char* argv[])
     };
     size_t panel = 0;
 
+    bool toggled = true;
+
     // initialize dock
     wmd::WMDockApp app(argc, argv, {}, "wmdsample");
     auto const& image = app.create_lcd_image(lcd);
@@ -24,9 +26,12 @@ int main(int argc, char* argv[])
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)
     app.draw_panel_to_mask(3, 3, 58, 38);
+    app.draw_rectangle_to_mask(3, 45, 26, 12);
 
     // main loop
     while (auto frame = app.next_frame()) {
+
+        frame.draw_rectangle({ 255, 255, 255 }, 0, 0, 64, 64);
 
         // draw panel, if user clicks the panel then the result is true
         bool next_panel = false;
@@ -40,7 +45,7 @@ int main(int argc, char* argv[])
 
         // draw time on LCD
         //frame.text(app.font_medium_wide(), panels[panel], 10, 12, "%2d%02d", tm.tm_hour, tm.tm_min);
-        frame.text({ app.font_tiny() }, 10, 12, "Hello!");
+        frame.text({ app.font_tiny() }, 10, 12, "Start");
         frame.draw(image, panels[panel], 10, 22);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Off }, 10, 30);
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Dim }, 15, 30);
@@ -48,6 +53,11 @@ int main(int argc, char* argv[])
         frame.draw(bitmap_, { panels[panel], wmd::LCDColor::Bright }, 25, 30);
 
         // frame.draw_line({ 0, 0, 255 }, 10, 10, 40, 30);
+
+        if (frame.button("START", 3, 45, 26, 12, toggled)) {
+            toggled = !toggled;
+            printf("%d\n", toggled);
+        }
 
         // render the image in the dock
         frame.render();

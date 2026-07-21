@@ -27,6 +27,7 @@ struct WMDockApp::priv
              app_win        = None,
              icon_win       = None;
     GC       gc             = None;
+    GC       gc_mask        = None;
     Atom     delete_window  = None;
     Pixmap   buffer         = None;
     Pixmap   clip_mask      = None;

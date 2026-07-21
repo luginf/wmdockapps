@@ -228,6 +228,31 @@ std::optional<Event> Frame::event_area(std::string const& id, int x, int y, int 
     return {};
 }
 
+std::optional<Event> Frame::button(std::string const& text_, int x, int y, int w, int h, bool toggled, Font const* font)
+{
+    Color light  { 240, 240, 240 };
+    Color dark   {   0,   0,   0 };
+    Color corner { 131, 131, 131 };
+    Color bg     { 172, 172, 172 };
+
+    draw_rectangle(bg, x, y, x+w, y+h, true);
+    draw_line(toggled ? dark : light, x, y, x+w, y);
+    draw_line(toggled ? dark : light, x, y, x, y+h);
+    draw_line(toggled ? light : dark, x, y+h-1, x+w, y+h-1);
+    draw_line(toggled ? light : dark, x+w-1, y, x+w-1, y+h);
+    draw_point(corner, x, y+h-1);
+    draw_point(corner, x+w-1, y);
+
+    if (font == nullptr)
+        font = p->app->font_tiny();
+
+    int t = toggled ? 1 : 0;
+    if (!text_.empty() && text_[0] != '#')
+        text({ font, dark, Align::Center }, x + (w/2) + t, y + 2 + t, text_);
+
+    return event_area(text_, x, y, w, h);
+}
+
 void Frame::render()
 {
     auto X = p->app->p.get();

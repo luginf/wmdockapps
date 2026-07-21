@@ -61,9 +61,10 @@
     - [x] Which button was clicked, mouse wheel
     - [x] Mouse position
   - [ ] Buttons
+    - [ ] Buttons theme colors (?)
+    - [ ] Multiple mask problems
   - [ ] Graph (horizontal bar)
   - [ ] Graph (vertical bar)
-  - [ ] Slider
 - [ ] Improve documentation
   - [ ] Full API
   - [ ] Details on how to build images
