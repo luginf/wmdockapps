@@ -62,8 +62,8 @@
     - [x] Mouse position
   - [x] Buttons
     - [x] Multiple mask problems
-  - [ ] Graph (horizontal bar)
-  - [ ] Graph (vertical bar)
+  - [x] Graph (horizontal bar)
+  - [x] Graph (vertical bar)
 - [ ] Applications
   - [ ] Essential
     - [ ] Clock
