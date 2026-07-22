@@ -70,9 +70,12 @@ Compile this example with:
 g++ wmdsample.cc -o wmdsample `pkg-config --cflags --libs wmdockapps`
 ```
 
-The library header file [wmdockapps.hh](lib/wmdockapps.hh) contains more information about the methods and types that
-can be used when building the application. Also look at the [included applications source](apps/) for some examples
-on how to use the library.
+See also:
+
+* [Library Documentation](https://codeberg.org/andre_nho/wmdockapps/wiki/Library-Documentation)
+* [API reference](https://codeberg.org/andre_nho/wmdockapps/wiki/API-Reference)
+* Library header file [wmdockapps.hh](lib/wmdockapps.hh)
+* [Source of the applications](apps/) built with the library
 
 ## Contributing
 
