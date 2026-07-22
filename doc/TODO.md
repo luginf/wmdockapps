@@ -53,7 +53,7 @@
   - [x] Primitives
   - [x] Text
   - [x] Draw to mask
-- [ ] Controls
+- [x] Controls
   - [x] Text alignment
   - [x] 6x3 font: https://managore.itch.io/m3x6
   - [x] Click area
@@ -67,8 +67,8 @@
 - [x] Improve documentation
   - [x] Full API
   - [x] Details on how to build images
-  - [ ] Install man page
-  - [ ] Release
+  - [x] Install man page
+  - [x] Release
 - [ ] Applications
   - [ ] Essential
     - [ ] Clock
