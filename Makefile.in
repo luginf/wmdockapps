@@ -13,7 +13,7 @@ PREFIX     ?= /usr/local
 BINDIR     ?= $(PREFIX)/bin
 INCLUDEDIR ?= $(PREFIX)/include
 LIBDIR     ?= $(PREFIX)/lib
-MANDIR     ?= /usr/share/man/man1
+MANDIR     ?= /usr/share/man
 PKGCONFDIR ?= /usr/share/pkgconfig
 CONFIGDIR  ?= $(PREFIX)/etc
 
@@ -62,11 +62,11 @@ wmdclock: apps/wmdclock/wmdclock.o libwmdockapps.a
 
 wmdclock-install: wmdclock
 	install $^ ${DESTDIR}${BINDIR}/
-	install -Dm644 apps/wmdclock/wmdclock.1 ${DESTDIR}${MANDIR}/
+	install -Dm644 apps/wmdclock/wmdclock.1 ${DESTDIR}${MANDIR}/man1
 
 wmdclock-uninstall:
 	rm -f ${DESTDIR}${BINDIR}/wmdclock
-	rm -f ${DESTDIR}${MANDIR}/wmdclock.1
+	rm -f ${DESTDIR}${MANDIR}/man1/wmdclock.1
 
 -include apps/wmdclock/wmdclock.d
 
@@ -88,11 +88,13 @@ lib-install: libwmdockapps.a libwmdockapps.so.${VERSION} mk/wmdockapps.pc
 	install -d ${DESTDIR}${PKGCONFDIR}
 	install -Dm644 mk/wmdockapps.pc ${DESTDIR}${PKGCONFDIR}
 	install -Dm644 mk/wmdockapps.toml ${DESTDIR}${CONFIGDIR}
+	install -Dm644 doc/wmdockapps.3 ${DESTDIR}${MANDIR}/man3
 
 lib-uninstall:
 	rm -f ${DESTDIR}${INCLUDEDIR}/wmdockapps.hh
 	rm -f ${DESTDIR}${LIBDIR}/libwmdockapps.*
 	rm -f ${DESTDIR}${PKGCONFDIR}/wmdockapps.pc
+	rm -f ${DESTDIR}${MANDIR}/man3/wmddockapps.3
 
 install: lib-install wmdclock-install
 
