@@ -1,0 +1,1257 @@
+.TH WMDOCKAPPS 3 "July 2026" "wmdockapps" "Library Functions Manual"
+.
+.SH NAME
+wmdockapps \- library for building Window Maker dock apps
+.
+.SH SYNOPSIS
+.nf
+.B #include <wmdockapps.hh>
+.PP
+.B wmd::WMDockApp app(argc, argv, custom_args, instance_name, description);
+.B while (auto frame = app.next_frame()) { ... frame.render(); }
+.PP
+Link with \fI\-lwmdockapps\fP.
+.fi
+.
+.SH DESCRIPTION
+.B wmdockapps
+is a C++ library for building dock apps for Window Maker: small 64x64
+applications that live in the dock or clip, typically displaying live
+information such as clocks, system monitors, or mixers.
+.PP
+The library provides an immediate-mode UI (IMGUI). Unlike retained-mode
+toolkits, where a tree of widget objects is built once and kept updated by the
+toolkit, in immediate mode there are no persistent widget objects at all.
+Every frame, the application re-declares the entire interface by calling
+drawing functions, and interaction is returned directly from those same calls:
+.PP
+.RS 4
+.EX
+if (frame.button("OK", 10, 40, 44, 12))   // draws the button AND reports the click
+    do_something();
+.EE
+.RE
+.PP
+The application state lives entirely in the application's own variables; the
+library draws what it is told each frame and hands events back. This makes
+dock apps very small and simple: no callbacks, no signal wiring, no widget
+lifetime management.
+.PP
+All symbols live in the
+.B wmd
+namespace.
+.
+.SH MAIN LOOP
+A dock app is structured as a loop of frames. Each iteration requests a new
+.B Frame
+from the
+.B WMDockApp
+object, declares/draws the whole UI onto it, and finishes by calling
+.BR render (),
+which composites the frame into the dock window.
+.PP
+.RS 4
+.EX
+#include <wmdockapps.hh>
+
+int main(int argc, char* argv[])
+{
+    wmd::WMDockApp app(argc, argv, {}, "wmdsample", "A sample dock app");
+
+    app.draw_panel_to_mask(3, 3, 58, 58);   // transparency mask (see below)
+
+    while (auto frame = app.next_frame()) {
+        frame.panel(3, 3, 58, 58);          // draw the UI...
+        frame.text(app.font_large(), 10, 22, "HI");
+        frame.render();                     // ...and present it
+    }
+}
+.EE
+.RE
+.PP
+Details:
+.IP \(bu 3
+.B WMDockApp::next_frame(max_wait)
+blocks for up to
+.I max_wait
+(default 50 ms) waiting for X11 events, then returns a
+.BR Frame .
+The timeout doubles as the frame rate: with the default, the loop runs at
+roughly 20 fps when idle, which is plenty for a dock app while keeping CPU
+usage negligible. Pass a larger value (e.g.
+.BR std::chrono::milliseconds{500} )
+for apps that update rarely.
+.IP \(bu 3
+.B Frame
+converts to
+.BR bool :
+it becomes false when the application should quit (e.g. the window was
+closed), which cleanly terminates the while loop.
+.IP \(bu 3
+All drawing happens on the
+.BR Frame :
+points, lines, images, text, controls. Nothing is visible until
+.BR render ()
+is called at the end of the iteration.
+.IP \(bu 3
+.B Frame
+is move-only and tied to its
+.BR WMDockApp ;
+do not keep it across iterations. Get a fresh one every loop.
+.
+.SH COMMAND-LINE PARSING
+The library parses the command line. The
+.B WMDockApp
+constructor receives
+.IR argc / argv ,
+a list of app-specific options, an instance name (used for the X11 window and
+as the executable's identity in \-\-help), and a description:
+.PP
+.RS 4
+.EX
+WMDockApp(int argc, char* argv[], std::vector<CustomArg> const& args,
+          const char* instance_name, const char* description = nullptr);
+.EE
+.RE
+.
+.SS Base options
+Every dock app automatically gets the library's built-in options, with no
+code on the application's part:
+.PP
+.RS 4
+.TP 28
+.BI \-d,\ \-\-display\  string
+display to use
+.TP
+.BI \-C,\ \-\-config\  filename
+load this config file
+.TP
+.BI \-T,\ \-\-theme\  name
+choose theme (as defined in wmdockapps.toml)
+.TP
+.B \-h,\ \-\-help
+print this help
+.RE
+.PP
+The \-\-help output also lists the custom options with their help texts.
+.
+.SS Custom options
+App-specific options are declared with
+.BR CustomArg :
+.PP
+.RS 4
+.EX
+struct CustomArg {
+    char        short_opt;    // e.g. 'H'  ->  \-H
+    std::string long_opt;     // e.g. "hours"  ->  \-\-hours
+    std::string help_text;    // shown in \-\-help
+    ArgType     arg_type;     // Boolean, Integer, Double or String
+};
+.EE
+.RE
+.PP
+.B ArgType::Boolean
+options are flags (present or absent); the other types take a value
+.RB ( "\-\-hours 24" " / " "\-H 24" ).
+.PP
+After construction, parsed values are queried by long option name with the
+.B option_*
+methods:
+.PP
+.RS 4
+.EX
+bool                       option_b(std::string const& long_opt);  // flags: true if given
+std::optional<int>         option_i(std::string const& long_opt);
+std::optional<double>      option_d(std::string const& long_opt);
+std::optional<std::string> option_s(std::string const& long_opt);
+.EE
+.RE
+.PP
+For value-taking options the result is a
+.BR std::optional ,
+empty when the user did not pass the option, so defaults and validation stay
+in the application's hands:
+.PP
+.RS 4
+.EX
+wmd::WMDockApp app(argc, argv, {
+    { .short_opt = 'H', .long_opt = "hours",
+      .help_text = "Start with a 12 (AM/PM) or 24 hours clock",
+      .arg_type = wmd::ArgType::Integer },
+    { .short_opt = 'D', .long_opt = "date-inv",
+      .help_text = "Invert date to '01 JAN 00' format",
+      .arg_type = wmd::ArgType::Boolean },
+}, "wmdclock", "A simple clock dock app for WindowMaker");
+
+bool hs24 = false;
+if (auto ohs = app.option_i("hours"); ohs) {
+    if (*ohs != 12 && *ohs != 24) {
+        fprintf(stderr, "'hours' parameter needs to be either 12 or 24.\en");
+        exit(EXIT_FAILURE);
+    }
+    hs24 = (*ohs == 24);
+}
+bool date_inv = app.option_b("date-inv");
+.EE
+.RE
+.
+.SH BACKGROUND MASK
+Dock apps are 64x64 windows, but most of them do not look rectangular: the
+classic look is a beveled tile with the dock background showing around it.
+This is done with a shape mask.
+.PP
+By default, everything outside the mask is transparent, showing the dock
+background behind the app. Only the areas explicitly added to the mask are
+opaque and drawable. Without any mask call, the whole 64x64 window is opaque
+black.
+.PP
+The mask is defined once, after constructing the
+.B WMDockApp
+and before the main loop:
+.PP
+.RS 4
+.EX
+void draw_panel_to_mask(int x, int y, int w, int h);
+void draw_image_to_mask(Image const* image, int pos_x = 0, int pos_y = 0);
+void draw_rectangle_to_mask(int x, int y, int w, int h);
+.EE
+.RE
+.TP
+.B draw_panel_to_mask
+adds the area a panel of that geometry would occupy: the usual choice, matched
+with a
+.B frame.panel()
+call of the same geometry inside the loop:
+.IP
+.RS 8
+.EX
+app.draw_panel_to_mask(3, 3, 58, 58);
+while (auto frame = app.next_frame()) {
+    frame.panel(3, 3, 58, 58);
+    // ...
+}
+.EE
+.RE
+.TP
+.B draw_rectangle_to_mask
+adds a plain rectangular area.
+.TP
+.B draw_image_to_mask
+uses an image as the mask: pixels of the image that are background
+.RB ( bg )
+stay transparent, everything else becomes opaque. This is how non-rectangular
+dock apps (round clocks, custom silhouettes, ...) are made.
+.PP
+Multiple calls accumulate: the mask can be composed from several shapes.
+.
+.SH THEMES AND COLORS
+.B wmdockapps
+does not work with free-form colors by default. Instead, drawing uses 5
+themed colors:
+.PP
+.RS 4
+.TP 10
+.B bg
+background of the panel
+.TP
+.B off
+an LCD segment that is turned off (barely visible)
+.TP
+.B dim
+between off and on
+.TP
+.B on
+a lit LCD segment: the "ink" color
+.TP
+.B bright
+brighter than on, for highlights
+.RE
+.PP
+Which actual RGB values these names map to is decided by two things:
+.IP 1. 3
+The panel type. Each of the four panel types
+.RB ( Panel::Normal ,
+.BR Panel::Backlight ,
+.BR Panel::Warning ,
+.BR Panel::Error )
+has its own set of the 5 colors. Drawing the same content on a Warning panel
+automatically shows it in the warning palette. This is how a dock app changes
+its whole appearance (e.g. backlight toggle, error state) without touching any
+drawing code.
+.IP 2. 3
+The theme. Themes define the palettes for all four panel types and are
+selected in the config file (or on the command line), so the user controls
+the look of all their dock apps consistently.
+.
+.SS The Color struct
+Everywhere a color is expected, a
+.B Color
+is passed, which is either themed or custom RGB:
+.PP
+.RS 4
+.EX
+wmd::Color{}                                            // Panel::Normal + LCDColor::On (default)
+wmd::Color{wmd::Panel::Backlight, wmd::LCDColor::Dim}   // themed
+wmd::Color{0xff, 0x80, 0x00}                            // custom RGB, bypasses the theme
+.EE
+.RE
+.PP
+Themed colors are preferred: custom RGB is available when really needed, but
+it will not adapt to the user's theme or to panel state changes.
+.
+.SS Config file
+Themes are defined in a TOML config file. The system-wide file lives at
+.I ${PREFIX}/etc/wmdockapps.toml
+(e.g.
+.IR /usr/local/etc/wmdockapps.toml ),
+and users can override it with
+.I ${XDG_CONFIG_HOME}/wmdockapps.toml
+(usually
+.IR ~/.config/wmdockapps.toml ).
+.PP
+Only the two main colors need to be provided per panel:
+.B bg
+and
+.BR lcd_on .
+The remaining ones can be given explicitly as
+.BR lcd_off ,
+.B lcd_dim
+and
+.BR lcd_bright ,
+but are normally calculated automatically by interpolating between the two.
+A minimal theme:
+.PP
+.RS 4
+.EX
+[wmdockapps]
+default_theme = "lcd"
+
+[theme.lcd]
+panel.normal.lcd_on    = "#212821"
+panel.normal.bg        = "#8e968a"
+
+panel.backlight.lcd_on = "#212821"
+panel.backlight.bg     = "#6ec63b"
+
+panel.warning.lcd_on   = "#212821"
+panel.warning.bg       = "#ffa500"
+
+panel.error.lcd_on     = "#212821"
+panel.error.bg         = "#d26661"
+.EE
+.RE
+.PP
+Several themes can coexist in the file
+.RB ( [theme.lcd] ,
+.BR [theme.led_green] ,
+.BR [theme.paper] ,
+\&...);
+.B default_theme
+selects which one is used.
+.
+.SH PRIMITIVES
+.B Frame
+offers basic drawing primitives, all taking a
+.BR Color :
+.PP
+.RS 4
+.EX
+void draw_point(Color const& color, int pos_x, int pos_y);
+void draw_line(Color const& color, int x1, int y1, int x2, int y2);
+void draw_rectangle(Color const& color, int x, int y,
+                    unsigned int w, unsigned int h, bool filled = false);
+.EE
+.RE
+.PP
+Example: a themed frame with a filled marker:
+.PP
+.RS 4
+.EX
+frame.draw_rectangle({wmd::Panel::Normal, wmd::LCDColor::Off}, 5, 5, 54, 30);
+frame.draw_line({}, 5, 20, 58, 20);                                   // default: On
+frame.draw_rectangle({wmd::Panel::Normal, wmd::LCDColor::Bright},
+                     10, 10, 4, 4, true);
+.EE
+.RE
+.PP
+Coordinates are in pixels, relative to the top-left corner of the 64x64 dock
+window.
+.
+.SH IMAGES
+Only XPM images are supported. XPMs compile directly into the executable as C
+arrays
+.RB ( char** ,
+aliased as
+.BR wmd::XPM ),
+so dock apps stay single-binary with no runtime assets:
+.PP
+.RS 4
+.EX
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wwrite-strings"
+#include "lcd.xpm"
+#pragma GCC diagnostic pop
+
+auto const* lcd = app.create_lcd_bitmap(pixmap);   // 'pixmap' is the array from the XPM
+.EE
+.RE
+.PP
+Images are created through the
+.B WMDockApp
+and owned by it: the application gets an
+.B Image const*
+back and never frees it. There are three types:
+.TP
+.B Colored
+.RB ( create_color_image )
+Any colors allowed. Plain pictures, drawn as-is with their real colors; the
+theme has no effect on them.
+.TP
+.B LCD
+.RB ( create_lcd_image )
+The XPM must have exactly 5 colors. They are replaced by the themed
+.B bg
+(transparent),
+.BR off ,
+.BR dim ,
+.B on
+and
+.BR bright .
+LCD images are full LCD scenes drawn once by the artist in 5 tones. When
+drawing, the panel is chosen, and all 5 tones are remapped to that panel's
+palette: the same image works on Normal, Backlight, Warning and Error panels.
+.TP
+.B Bitmap
+.RB ( create_lcd_bitmap )
+The XPM must have exactly 2 colors. They are replaced by
+.B bg
+(transparent) and a themed color of the application's choice. Bitmaps are
+single-color glyphs/shapes. When drawing, both the panel and the themed color
+.RB ( Off ,
+.BR Dim ,
+.BR On ,
+.BR Bright )
+are chosen, so the same bitmap can be stamped as an unlit segment and, on top
+of it, as a lit one.
+.
+.SS Drawing
+.PP
+.RS 4
+.EX
+// LCD and Colored images: panel-only / as-is:
+void draw(Image const* image, int pos_x, int pos_y,
+          int src_x = 0, int src_y = 0, int w = 0, int h = 0);
+
+// Bitmap images: with a Color choosing panel + themed color:
+void draw(Image const* image, Color const& color, int pos_x, int pos_y,
+          int src_x = 0, int src_y = 0, int w = 0, int h = 0);
+.EE
+.RE
+.PP
+.IR src_x ,
+.IR src_y ,
+.IR w ,
+.I h
+select a sub-rectangle of the source image (with
+.IR w / h
+of 0 meaning the whole image), which makes a single XPM work as a sprite
+sheet. A typical LCD idiom: draw all the labels unlit, then re-draw only the
+active one lit:
+.PP
+.RS 4
+.EX
+// weekday strip: 7 labels of 6px each starting at (0,0) in the XPM
+frame.draw(lcd, {wmd::Panel::Normal, wmd::LCDColor::Off}, 9, 6, 0, 0, 48, 9);
+frame.draw(lcd, {wmd::Panel::Normal, wmd::LCDColor::On},
+           9 + tm.tm_wday * 7, 6, tm.tm_wday * 7, 0, 6, 9);
+.EE
+.RE
+.PP
+There are also
+.B draw
+overloads taking an id string as the first parameter; those make the image
+clickable and are covered in
+.B EVENTS
+below.
+.
+.SH TEXT
+Text is drawn with bitmap fonts:
+.PP
+.RS 4
+.EX
+frame.text(app.font_large(), 10, 22, "%2d:%02d", tm.tm_hour, tm.tm_min);
+frame.text(cfg, 32, 50, some_std_string);   // std::string overload, no formatting
+.EE
+.RE
+.PP
+The first parameter is a
+.BR TextConfig :
+.PP
+.RS 4
+.EX
+struct TextConfig {
+    TextConfig(Font const* font, Color const& color = {}, Align align = Align::Left);
+    ...
+};
+.EE
+.RE
+.PP
+A bare
+.B Font const*
+converts implicitly (as in the example above), giving left-aligned text in the
+default color (Normal/On). A full
+.B TextConfig
+controls color and alignment:
+.PP
+.RS 4
+.EX
+frame.text({app.font_medium(), {wmd::Panel::Normal, wmd::LCDColor::Dim},
+            wmd::Align::Right}, 58, 50, "%d%%", pct);
+.EE
+.RE
+.PP
+Alignment defines what
+.I pos_x
+means: with
+.B Align::Left
+it is the left edge of the text, with
+.B Align::Center
+the center, and with
+.B Align::Right
+the right edge, handy for right-aligning numbers against a fixed column.
+.
+.SS Fonts
+A
+.B Font
+is built from an image, so fonts obey the same theming rules as images,
+chosen by
+.BR FontImageType :
+.TP
+.B FontImageType::LCD
+the font image is an LCD image (5 colors); glyph colors are remapped by
+panel.
+.TP
+.B FontImageType::Bitmap
+the font image is a bitmap (2 colors); glyphs are drawn in the panel + themed
+color from the
+.BR TextConfig 's
+.BR Color .
+.PP
+The library ships five built-in fonts, available as
+.B app.font_large()
+(12 px advance),
+.B font_medium_wide()
+(7 px),
+.B font_medium()
+(6 px),
+.B font_small()
+(5 px) and
+.B font_tiny()
+(4 px).
+.PP
+Custom fonts are created with:
+.PP
+.RS 4
+.EX
+Font const* create_font(XPM image_xpm, size_t char_w,
+                        std::vector<CharSequence> const& char_seqs,
+                        FontImageType type);
+.EE
+.RE
+.PP
+.I char_w
+is the fixed character width.
+.I char_seqs
+maps character ranges to positions in the image: each
+.B CharSequence
+says that glyphs for
+.IR first_ch .. last_ch
+are found starting at pixel
+.RI ( x ,
+.IR y ),
+laid out left to right,
+.I char_w
+pixels apart. A sequence with
+.B first_ch = 0, last_ch = 0
+defines the background character: what an empty position looks like; in a
+7-segment style font, for example, this is the glyph with all segments turned
+off.
+.PP
+.RS 4
+.EX
+p->font_large = create_font(xpm_font_large, 12, {
+    { .first_ch = 0,   .last_ch = 0,   .x = 0,   .y = 0 },   // background character
+    { .first_ch = '0', .last_ch = '9', .x = 12,  .y = 0 },
+    { .first_ch = 'A', .last_ch = 'Z', .x = 132, .y = 0 },
+}, FontImageType::LCD);
+
+p->font_small = create_font(xpm_font_small, 5, {
+    { .first_ch = '0', .last_ch = '9', .x = 0,  .y = 0 },
+    { .first_ch = 'A', .last_ch = 'Z', .x = 50, .y = 0 },
+}, FontImageType::Bitmap);
+
+p->font_tiny = create_font(xpm_font_tiny, 4, {
+    { .first_ch = '!', .last_ch = '}', .x = 0, .y = 0 },      // full ASCII run
+}, FontImageType::Bitmap);
+.EE
+.RE
+.
+.SH EVENTS
+Events follow the immediate-mode philosophy: instead of registering
+callbacks, the drawing call itself returns the event. Methods that can
+receive input take an id string as their first parameter and return a
+.BR std::optional<Event> :
+.PP
+.RS 4
+.EX
+struct Event {
+    MouseButton button;      // Left, Middle, Right, WheelUp, WheelDown
+    int         pos_x, pos_y;
+};
+.EE
+.RE
+.PP
+The optional is empty on most frames; when the user presses a button or
+rotates the wheel inside that element's area during the frame, it contains
+the event, with
+.IR pos_x / pos_y
+giving the click position. Only presses and wheel rotation are reported;
+there are no release, drag or hover events. Since
+.B std::optional
+converts to
+.BR bool ,
+the typical use is a plain if:
+.PP
+.RS 4
+.EX
+if (frame.panel("#panel_colors", 3, 3, 58, 58,
+                backlight ? wmd::Panel::Backlight : wmd::Panel::Normal))
+    backlight = !backlight;
+.EE
+.RE
+.PP
+The id uniquely identifies the element across frames, so the library can
+track interactions per element; use a distinct id per interactive element and
+keep it stable between frames. By convention, ids start with
+.BR # ;
+for buttons, where the label doubles as the id, the
+.B #
+prefix marks it as id-only and hides it (see
+.B CONTROLS
+below).
+.PP
+Clickable variants exist for panels, image draws
+.RB ( "frame.draw(\[dq]id\[dq], image, ...)" )
+and buttons. To make an arbitrary region clickable, invisible or covering
+something drawn with primitives, use
+.BR event_area :
+.PP
+.RS 4
+.EX
+// react to the scroll wheel over the top half of the app
+if (auto ev = frame.event_area("#volume", 3, 3, 58, 29)) {
+    if (ev->button == wmd::MouseButton::WheelUp)   volume++;
+    if (ev->button == wmd::MouseButton::WheelDown) volume--;
+}
+.EE
+.RE
+.PP
+.B event_area
+draws nothing; it only claims a rectangle for input for this frame.
+.
+.SH CONTROLS
+Besides primitives, images and text,
+.B Frame
+offers three higher-level controls.
+.
+.SS Panel
+The panel is the basic visual building block of a dock app: a recessed,
+themed rectangle that acts as the "screen" content sits on. Its
+.B Panel
+type selects the palette used by everything themed drawn over it:
+.PP
+.RS 4
+.EX
+void panel(int x, int y, int w, int h, Panel type = Panel::Normal);          // static
+std::optional<Event> panel(std::string const& id, int x, int y, int w, int h,
+                           Panel type = Panel::Normal);                      // clickable
+.EE
+.RE
+.PP
+Most dock apps draw one full-size panel first thing every frame (matching the
+mask), switching its type to reflect state:
+.PP
+.RS 4
+.EX
+frame.panel(3, 3, 58, 58, error ? wmd::Panel::Error : wmd::Panel::Normal);
+.EE
+.RE
+.
+.SS Button
+A push button with a text label, drawn and queried in one call:
+.PP
+.RS 4
+.EX
+std::optional<Event> button(std::string const& text, int x, int y, int w, int h,
+                            bool toggled = false, Font const* font = nullptr);
+.EE
+.RE
+.PP
+The label doubles as the button's id. Labels starting with
+.B #
+are used only as id and not shown, giving a blank (or custom-drawn) button:
+.PP
+.RS 4
+.EX
+if (frame.button("MUTE", 4, 46, 26, 14, muted))     // labeled toggle button
+    muted = !muted;
+
+if (frame.button("#next", 48, 46, 12, 14))          // unlabeled button
+    next_page();
+.EE
+.RE
+.PP
+.I toggled
+draws the button in the pressed state, which is how toggle buttons are made
+(the application keeps the flag).
+.I font
+overrides the label font (default: a built-in font).
+.
+.SS Graph
+Draws a bar-style graph, one line of data per pixel column (or row),
+typically for history displays like CPU or network monitors:
+.PP
+.RS 4
+.EX
+void graph(int x, int y, int w, int h, Direction dir, Graph const& graph);
+void graph(int x, int y, int w, int h, Direction dir, GraphFunction graph_f,
+           void const* data = nullptr);
+.EE
+.RE
+.PP
+.B Direction
+selects the layout:
+.B Horizontal
+(lines are vertical bars laid out left to right),
+.B HorizontalInv
+(right to left, natural for "newest sample at the right edge" histories) and
+.BR Vertical .
+.PP
+Each line is a
+.BR GraphLine :
+either a single
+.B GraphSegment
+or a vector of them. A segment fills the range
+.IR start .. end
+(values in 0.0..1.0, mapped onto the bar's length) with a
+.BR Color ;
+multiple segments per line allow stacked graphs (e.g. user + system CPU in
+different colors):
+.PP
+.RS 4
+.EX
+wmd::Graph g;
+for (double v : cpu_history)
+    g.push_back(wmd::GraphSegment{0.0, v, {wmd::Panel::Normal, wmd::LCDColor::On}});
+frame.graph(4, 30, 56, 28, wmd::Direction::HorizontalInv, g);
+.EE
+.RE
+.PP
+The callback form avoids building the vector:
+.B graph_f(n, data)
+is called for each line index
+.I n
+and returns that line, with
+.I data
+passed through untouched:
+.PP
+.RS 4
+.EX
+frame.graph(4, 30, 56, 28, wmd::Direction::HorizontalInv,
+    [](size_t n, void const* d) -> wmd::GraphLine {
+        auto const* hist = static_cast<History const*>(d);
+        return wmd::GraphSegment{0.0, hist->at(n), {}};
+    }, &history);
+.EE
+.RE
+.
+.\" ====================================================================
+.SH API REFERENCE
+The remainder of this page is the complete reference of the public API.
+.
+.SS class WMDockApp
+The application object: owns the X11 connection and dock window, parses the
+command line, loads the theme configuration, and owns all images and fonts.
+Create exactly one, at the top of main. Non-copyable and non-moveable.
+.PP
+.B Constructor
+.PP
+.RS 4
+.EX
+WMDockApp(int argc, char* argv[], std::vector<CustomArg> const& args,
+          const char* instance_name, const char* description = nullptr);
+.EE
+.RE
+.PP
+Initializes the dock app and parses the command line.
+.IR argc / argv
+are forwarded from main;
+.I args
+lists the application-specific options (pass {} for none);
+.I instance_name
+is the X11 instance name of the dock window (e.g. "wmdclock");
+.I description
+is a one-line description shown in \-\-help. The built-in options listed in
+.B COMMAND-LINE PARSING
+are always parsed in addition to
+.IR args .
+.PP
+.B Main loop
+.PP
+.RS 4
+.EX
+[[nodiscard]] Frame next_frame(std::chrono::milliseconds max_wait
+                               = std::chrono::milliseconds{50});
+.EE
+.RE
+.PP
+Waits up to
+.I max_wait
+for X11 events and returns the next
+.B Frame
+to draw on. The timeout sets the idle frame rate (default approx. 20 fps).
+Test the returned frame as a boolean; false means the application should
+quit.
+.PP
+.B Image creation
+.PP
+.RS 4
+.EX
+[[nodiscard]] Image const* create_color_image(XPM xpm);
+[[nodiscard]] Image const* create_lcd_image(XPM xpm);
+[[nodiscard]] Image const* create_lcd_bitmap(XPM xpm);
+.EE
+.RE
+.PP
+Create an image from an XPM (any colors, exactly 5 colors, and exactly 2
+colors respectively; see
+.BR IMAGES ).
+The returned pointer is owned by the
+.BR WMDockApp ;
+do not free it.
+.PP
+.B Font creation and built-in fonts
+.PP
+.RS 4
+.EX
+[[nodiscard]] Font const* create_font(XPM image_xpm, size_t char_w,
+                                      std::vector<CharSequence> const& char_seqs,
+                                      FontImageType type);
+
+[[nodiscard]] Font const* font_large() const;         // 12 px advance
+[[nodiscard]] Font const* font_medium_wide() const;   //  7 px
+[[nodiscard]] Font const* font_medium() const;        //  6 px
+[[nodiscard]] Font const* font_small() const;         //  5 px
+[[nodiscard]] Font const* font_tiny() const;          //  4 px
+.EE
+.RE
+.PP
+.B create_font
+creates a fixed-width font from an XPM (see
+.BR TEXT ).
+The others return the five built-in fonts. All returned pointers are owned by
+the
+.BR WMDockApp .
+.PP
+.B Command-line option access
+.PP
+.RS 4
+.EX
+[[nodiscard]] bool                       option_b(std::string const& long_opt) const;
+[[nodiscard]] std::optional<int>         option_i(std::string const& long_opt) const;
+[[nodiscard]] std::optional<double>      option_d(std::string const& long_opt) const;
+[[nodiscard]] std::optional<std::string> option_s(std::string const& long_opt) const;
+.EE
+.RE
+.PP
+Retrieve the value of a custom option by its long name, using the accessor
+matching the option's
+.BR ArgType :
+.B option_b
+for Boolean (true if the flag was given),
+.BR option_i / option_d / option_s
+for Integer/Double/String (empty optional when the option was not passed).
+.PP
+.B Background mask
+.PP
+.RS 4
+.EX
+void draw_panel_to_mask(int x, int y, int w, int h);
+void draw_image_to_mask(Image const* image, int pos_x = 0, int pos_y = 0);
+void draw_rectangle_to_mask(int x, int y, int w, int h);
+.EE
+.RE
+.PP
+Define the window's shape mask (see
+.BR "BACKGROUND MASK" ).
+Multiple calls accumulate.
+.PP
+.B Miscellaneous
+.PP
+.RS 4
+.EX
+[[nodiscard]] static std::string version();
+.EE
+.RE
+.PP
+Returns the library version string.
+.
+.SS class Frame
+One frame of the UI. Obtained from
+.BR WMDockApp::next_frame ;
+all drawing and event handling happens through it, and it is presented with
+.BR render ().
+Non-copyable, move-only; do not keep it across loop iterations.
+.PP
+.B Lifetime and status
+.PP
+.RS 4
+.EX
+[[nodiscard]] explicit operator bool() const;
+void render();
+.EE
+.RE
+.PP
+The boolean conversion is false when the application should quit; it is used
+as the main loop condition.
+.B render
+composites everything drawn on this frame into the dock window; call it once,
+at the end of each loop iteration. Nothing is visible before it.
+.PP
+.B Primitives
+.PP
+.RS 4
+.EX
+void draw_point(Color const& color, int pos_x, int pos_y);
+void draw_line(Color const& color, int x1, int y1, int x2, int y2);
+void draw_rectangle(Color const& color, int x, int y,
+                    unsigned int w, unsigned int h, bool filled = false);
+.EE
+.RE
+.PP
+Draw a single pixel, a line between two points, or a rectangle (outline by
+default, filled with
+.BR "filled = true" ).
+Coordinates are in pixels relative to the top-left corner of the 64x64 dock
+window.
+.PP
+.B Images
+.PP
+.RS 4
+.EX
+// LCD and Colored images:
+void draw(Image const* image, int pos_x, int pos_y,
+          int src_x = 0, int src_y = 0, int w = 0, int h = 0);
+[[nodiscard]] std::optional<Event> draw(std::string const& id, Image const* image,
+          int pos_x, int pos_y, int src_x = 0, int src_y = 0, int w = 0, int h = 0);
+
+// Bitmap images (Color selects panel + themed color):
+void draw(Image const* image, Color const& color, int pos_x, int pos_y,
+          int src_x = 0, int src_y = 0, int w = 0, int h = 0);
+[[nodiscard]] std::optional<Event> draw(std::string const& id, Image const* image,
+          Color const& color, int pos_x, int pos_y,
+          int src_x = 0, int src_y = 0, int w = 0, int h = 0);
+.EE
+.RE
+.PP
+Draw an image (or a sub-rectangle of it) at
+.RI ( pos_x ,
+.IR pos_y ).
+The id overloads make the area clickable and return an
+.B Event
+when it is clicked.
+.IR src_x / src_y / w / h
+select a source sub-rectangle;
+.IR w / h
+of 0 means the whole image. Overloads without
+.I color
+are for Colored and LCD images; overloads with
+.I color
+are for Bitmap images.
+.PP
+.B Text
+.PP
+.RS 4
+.EX
+[[gnu::format(printf, 5, 6)]]
+void text(TextConfig const& cfg, int pos_x, int pos_y, const char* fmt, ...);
+void text(TextConfig const& cfg, int pos_x, int pos_y, std::string const& txt);
+.EE
+.RE
+.PP
+Draw text with a bitmap font.
+.I cfg
+supplies font, color and alignment (a bare
+.B Font const*
+converts implicitly). The
+.I fmt
+overload is printf-style and format-checked by the compiler; the
+.B std::string
+overload draws the string verbatim. The meaning of
+.I pos_x
+depends on
+.IR cfg.align .
+.PP
+.B Controls
+.PP
+.RS 4
+.EX
+void panel(int x, int y, int w, int h, Panel type = Panel::Normal);
+[[nodiscard]] std::optional<Event> panel(std::string const& id,
+          int x, int y, int w, int h, Panel type = Panel::Normal);
+
+[[nodiscard]] std::optional<Event> event_area(std::string const& id,
+          int x, int y, int w, int h);
+
+[[nodiscard]] std::optional<Event> button(std::string const& text,
+          int x, int y, int w, int h, bool toggled = false,
+          Font const* font = nullptr);
+
+void graph(int x, int y, int w, int h, Direction dir, Graph const& graph);
+void graph(int x, int y, int w, int h, Direction dir,
+           GraphFunction graph_f, void const* data = nullptr);
+.EE
+.RE
+.PP
+.B panel
+draws a themed panel; the id overload also makes its area clickable.
+.B event_area
+claims a rectangle for input without drawing anything.
+.B button
+draws a push button and reports presses; the label doubles as the id, and
+labels starting with # are id-only and not displayed.
+.B graph
+draws a bar graph, one
+.B GraphLine
+per pixel line, laid out according to
+.IR dir ;
+the callback form calls
+.B graph_f(n, data)
+for each line index
+.IR n .
+See
+.B CONTROLS
+above for details and examples.
+.PP
+.B Event model
+.PP
+Methods returning
+.B std::optional<Event>
+implement the immediate-mode event model: the optional is empty on most
+frames and contains the event on the frame in which the user pressed a mouse
+button or rotated the wheel inside the element's area. Ids identify elements
+across frames; keep them stable and unique per element (by convention, ids
+start with #).
+.
+.SS Support structs
+.TP
+.B CustomArg
+.EX
+struct CustomArg {
+    char        short_opt;
+    std::string long_opt;
+    std::string help_text;
+    ArgType     arg_type;
+};
+.EE
+Declares one application-specific command-line option; a vector of these is
+passed to the
+.B WMDockApp
+constructor. Values are retrieved by
+.I long_opt
+through the
+.B option_*
+methods.
+.TP
+.B CharSequence
+.EX
+struct CharSequence {
+    char first_ch, last_ch;
+    int  x, y;
+};
+.EE
+Maps a contiguous character range to a position in a font image: glyphs for
+.IR first_ch .. last_ch
+(inclusive) start at pixel
+.RI ( x ,
+.IR y )
+and are laid out left to right,
+.I char_w
+pixels apart. A sequence with
+.B first_ch = 0, last_ch = 0
+defines the background character (e.g. all segments off in a 7-segment font).
+Used by
+.BR WMDockApp::create_font .
+.TP
+.B RGBColor
+.EX
+struct RGBColor { uint8_t r=255, g=0, b=254; };
+.EE
+A plain RGB triple, convertible to
+.BR Color .
+.TP
+.B Color
+.EX
+struct Color {
+    Color(Panel panel = Panel::Normal, LCDColor lcd_color = LCDColor::On);
+    Color(uint8_t r, uint8_t g, uint8_t b);
+    Color(RGBColor const& color);
+};
+.EE
+A color as used by all drawing calls: either themed (a Panel + LCDColor pair,
+resolved through the active theme at draw time; Color{} is Normal/On) or a
+custom fixed RGB value, drawn as-is and unaffected by theme or panel.
+Copyable and cheap to pass around. Themed colors are preferred.
+.TP
+.B TextConfig
+.EX
+struct TextConfig {
+    TextConfig(Font const* font, Color const& color = {},
+               Align align = Align::Left);
+
+    Font const*  font;
+    Color const& color;
+    Align        align;
+};
+.EE
+Configuration for
+.BR Frame::text .
+The constructor is implicit, so a bare
+.B Font const*
+can be passed wherever a
+.B TextConfig
+is expected, yielding left-aligned text in the default color. Note that
+.B TextConfig
+holds a reference to the color; it is meant to be constructed inline at the
+call site, not stored.
+.TP
+.B Event
+.EX
+struct Event {
+    MouseButton button;
+    int         pos_x, pos_y;
+};
+.EE
+An input event delivered by the clickable
+.B Frame
+methods: which button was pressed (or wheel direction rotated) and the
+position, in dock-window coordinates. Only presses and wheel rotation are
+reported; there are no release, drag or hover events.
+.TP
+.B GraphSegment
+.EX
+struct GraphSegment {
+    double start, end;   // 0.0 .. 1.0
+    Color  color;
+};
+.EE
+One filled range of a graph line.
+.I start
+and
+.I end
+are normalized to 0.0..1.0 and mapped onto the bar's length; the range is
+filled with
+.IR color .
+Multiple segments per line produce stacked graphs.
+.
+.SS Enumerations
+.TP
+.B enum class Panel { Normal, Backlight, Warning, Error };
+The four panel types. Each has its own 5-color palette in the active theme;
+the panel type selects which palette themed drawing uses.
+.TP
+.B enum class LCDColor { Off, Dim, On, Bright };
+The themed foreground colors, in increasing intensity. Together with the
+panel's background
+.RB ( bg )
+they form the 5 themed colors.
+.TP
+.B enum class ArgType { Boolean, Integer, Double, String };
+Type of a custom command-line option. Boolean options are flags; the others
+take a value. Determines which
+.B option_*
+accessor applies.
+.TP
+.B enum class FontImageType { LCD, Bitmap };
+How a font's source image is interpreted: LCD (exactly 5 colors, remapped by
+panel) or Bitmap (exactly 2 colors, drawn in the panel + LCDColor from the
+text's Color).
+.TP
+.B enum class Align { Left, Center, Right };
+Text alignment: defines whether
+.I pos_x
+in
+.B Frame::text
+is the left edge, center, or right edge of the rendered text.
+.TP
+.B enum class MouseButton { Left, Middle, Right, WheelUp, WheelDown };
+Mouse button (or wheel direction) reported in an
+.BR Event .
+.TP
+.B enum class Direction { Horizontal, Vertical, HorizontalInv };
+Graph layout: Horizontal (vertical bars, left to right), HorizontalInv
+(vertical bars, right to left) and Vertical (horizontal bars, top to
+bottom).
+.
+.SS Type aliases and opaque types
+.TP
+.B using XPM = char**;
+An XPM image as produced by including an .xpm file: the C array declared
+inside it.
+.TP
+.B class Image; class Font;
+Opaque handles for images and fonts. Instances are created by, and owned by,
+.BR WMDockApp ;
+user code only ever holds const pointers and never destroys them. They remain
+valid for the lifetime of the
+.B WMDockApp
+that created them.
+.TP
+.B using GraphLine = std::variant<GraphSegment, std::vector<GraphSegment>>;
+The data for one line (one pixel column/row) of a graph: a single
+.B GraphSegment
+or a stack of them.
+.TP
+.B using Graph = std::vector<GraphLine>;
+A full graph, one
+.B GraphLine
+per pixel line.
+.TP
+.B using GraphFunction = GraphLine(size_t n, void const* data);
+Callback form of graph data: called once per line index
+.IR n ,
+receives the opaque
+.I data
+pointer passed to
+.BR Frame::graph ,
+and returns that line.
+.
+.SH FILES
+.TP
+.I ${PREFIX}/etc/wmdockapps.toml
+System-wide theme configuration.
+.TP
+.I ${XDG_CONFIG_HOME}/wmdockapps.toml
+Per-user theme configuration (usually
+.IR ~/.config/wmdockapps.toml );
+overrides the system-wide file.
+.
+.SH SEE ALSO
+.BR wmaker (1),
+.BR X (7)
+.
+.SH AUTHOR
+Andre Wagner <andre.nho@gmail.com>
+.PP
+Licensed under the zlib NON-AI License. See the LICENSE file in the project
+root for full terms.

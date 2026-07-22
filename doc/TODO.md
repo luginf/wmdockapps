@@ -64,6 +64,11 @@
     - [x] Multiple mask problems
   - [x] Graph (horizontal bar)
   - [x] Graph (vertical bar)
+- [x] Improve documentation
+  - [x] Full API
+  - [x] Details on how to build images
+  - [ ] Install man page
+  - [ ] Release
 - [ ] Applications
   - [ ] Essential
     - [ ] Clock
@@ -86,6 +91,3 @@
     - [ ] Mini solitaire (?)
     - [ ] Matrix
     - [ ] Space station tracker
-- [ ] Improve documentation
-  - [ ] Full API
-  - [ ] Details on how to build images
