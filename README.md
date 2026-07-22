@@ -72,7 +72,7 @@ g++ wmdsample.cc -o wmdsample `pkg-config --cflags --libs wmdockapps`
 
 See also:
 
-* [Library Documentation](https://codeberg.org/andre_nho/wmdockapps/wiki/Library-Documentation)
+* [Library Documentation](https://codeberg.org/andre_nho/wmdockapps/wiki/Library-Documentation) - guided introduction
 * [API reference](https://codeberg.org/andre_nho/wmdockapps/wiki/API-Reference)
 * Library header file [wmdockapps.hh](lib/wmdockapps.hh)
 * [Source of the applications](apps/) built with the library
