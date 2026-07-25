@@ -213,10 +213,10 @@ void WMDockApp::draw_panel_to_mask(int x, int y, int w, int h)
     XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
 }
 
-void WMDockApp::draw_image_to_mask(Image const* image, int pos_x, int pos_y)
+void WMDockApp::draw_image_to_mask(Image const* image, int pos_x, int pos_y, int src_x, int src_y, int w, int h)
 {
-    XCopyArea(p->dpy, image->mask, p->clip_mask, p->gc_mask, 0, 0, image->w, image->h, pos_x, pos_y);
-    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, pos_x, pos_y, image->mask, ShapeSet);
+    XCopyArea(p->dpy, image->mask, p->clip_mask, p->gc_mask, src_x, src_y, w ? w : image->w - src_x, h ? h : image->h - src_y, pos_x, pos_y);
+    XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
 }
 
 void WMDockApp::draw_rectangle_to_mask(int x, int y, int w, int h)

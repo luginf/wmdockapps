@@ -43,7 +43,7 @@ int main(int argc, char* argv[])
     bool backlight = false;
 
     // initialize dock
-    wmd::WMDockApp app(argc, argv, {}, "wmdsample", "WMDSample");
+    wmd::WMDockApp app(argc, argv, {}, "wmdsample");
     
     // set the transparent area
     // (without setting a transparency, the whole dock background is black)

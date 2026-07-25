@@ -7,7 +7,7 @@ die() {
 
 echo "Using pkg-config to check for libraries."
 
-APPS="wmdclock wmdpomodoro wmdvolume "
+APPS="wmdclock wmdpomodoro wmdvolume wmdnordvpn "
 NO_APPS=""
 
 echo -n "Checking for X11 libraries... "

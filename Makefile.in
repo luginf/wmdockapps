@@ -116,6 +116,7 @@ $(eval $(call app,wmdclock))
 $(eval $(call app,wmdpomodoro))
 $(eval $(call app,wmdcpumem))
 $(eval $(call app,wmdvolume))
+$(eval $(call app,wmdnordvpn))
 
 # wmdsample (just for testing)
 
@@ -147,4 +148,5 @@ dist: clean
 #
 
 clean:
-	rm -f libwmdockapps.a wmdsample ${LIB} ${DEPS} apps/**/*.o mk/wmdockapps.pc **/*.d
+	rm -f libwmdockapps.a wmdsample wmdclock wmdcpumem wmdnoaa wmdpomodoro wmdvolume \
+		${LIB} ${DEPS} mk/wmdockapps.pc $(wildcard **/*.d) $(wildcard **/*.o)
