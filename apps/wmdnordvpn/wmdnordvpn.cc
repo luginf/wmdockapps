@@ -25,7 +25,7 @@ int main(int argc, char* argv[])
     app.draw_image_to_mask(leds, 37, 50, 0, 0, 23, 11);
 
     // main loop
-    while (auto frame = app.next_frame(500)) {
+    while (auto frame = app.next_frame(std::chrono::milliseconds {500})) {
 
         // draw panel, if user clicks the panel_colors then the result is true
 
