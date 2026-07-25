@@ -12,7 +12,6 @@
 #include <cstring>
 
 #include <X11/Xutil.h>
-#include <X11/xpm.h>
 #include <X11/extensions/shape.h>
 
 #pragma GCC diagnostic push
@@ -144,7 +143,7 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     gcvt.foreground = 0;   // transparent
     p->gc_mask = XCreateGC(p->dpy, p->clip_mask, GCForeground, &gcvt);
 
-    // create fonts (TODO - method for creating fonts)
+    // create fonts
     p->font_large = create_font(xpm_font_large, 12, {
         { .first_ch = 0, .last_ch = 0, .x = 0, .y = 0 },
         { .first_ch = '0', .last_ch = '9', .x = 12, .y = 0 },
@@ -163,6 +162,9 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     p->font_small = create_font(xpm_font_small, 5, {
         { .first_ch = '0', .last_ch = '9', .x = 0, .y = 0 },
         { .first_ch = 'A', .last_ch = 'Z', .x = 50, .y = 0 },
+        { .first_ch = '(', .last_ch = '(', .x = 180, .y = 0 },
+        { .first_ch = ')', .last_ch = ')', .x = 185, .y = 0 },
+        { .first_ch = '/', .last_ch = '/', .x = 190, .y = 0 },
     }, FontImageType::Bitmap);
     p->font_tiny = create_font(xpm_font_tiny, 4, {
         { .first_ch = '!', .last_ch = '}', .x = 0, .y = 0 },
@@ -213,7 +215,7 @@ void WMDockApp::draw_panel_to_mask(int x, int y, int w, int h)
 
 void WMDockApp::draw_image_to_mask(Image const* image, int pos_x, int pos_y)
 {
-    // TODO - is this actually working?
+    XCopyArea(p->dpy, image->mask, p->clip_mask, p->gc_mask, 0, 0, image->w, image->h, pos_x, pos_y);
     XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, pos_x, pos_y, image->mask, ShapeSet);
 }
 
@@ -279,6 +281,11 @@ Color::Color(uint8_t r, uint8_t g, uint8_t b)
 
 Color::Color(RGBColor const& color)
     : p(std::make_unique<Color::priv>(Panel::Normal, LCDColor::On, color))
+{
+}
+
+Color::Color(LCDColor lcd_color_)
+    : p(std::make_unique<Color::priv>(Panel::Normal, lcd_color_))
 {
 }
 

@@ -1,7 +1,11 @@
 *~
 *.o
+*.d
 .idea
-wmdsample
+/wmdsample
+/wmdpomodoro
+/wmdcpumem
+/wmdvolume
 !apps/wmdsample
 Makefile
 wmdclock

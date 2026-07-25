@@ -46,6 +46,7 @@ struct CustomArg {
     std::string help_text;
     ArgType     arg_type;
 };
+using CustomArgs = std::vector<CustomArg>;
 
 struct CharSequence {
     char first_ch, last_ch;
@@ -58,6 +59,7 @@ struct RGBColor { uint8_t r=255, g=0, b=254; };
 
 struct Color {
     Color(Panel panel_=Panel::Normal, LCDColor lcd_color_=LCDColor::On);
+    Color(LCDColor lcd_color_);
     Color(uint8_t r, uint8_t g, uint8_t b);
     Color(RGBColor const& color);
     ~Color();
@@ -72,8 +74,10 @@ struct Color {
 enum class Align { Left, Center, Right };
 
 struct TextConfig {
-    TextConfig(Font const* font_, Color const& color_={}, Align align_=Align::Left)
-        :font(font_), color(color_), align(align_) {}
+    TextConfig(Font const* font_, Color const& color_={}, Align align_=Align::Left) :font(font_), color(color_), align(align_) {}
+    TextConfig(Font const* font_, Align align_, Color const& color_={}) :font(font_), color(color_), align(align_) {}
+    TextConfig(Color const& color_, Align align_=Align::Left) :font(nullptr), color(color_), align(align_) {}
+    TextConfig(Align align_, Color const& color_={}) : font(nullptr), color(color_), align(align_) {}
 
     Font const*  font;
     Color const& color;

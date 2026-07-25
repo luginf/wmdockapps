@@ -133,6 +133,10 @@ void Frame::draw(Image const* image, Color const& color, int pos_x, int pos_y, i
 
 void Frame::text(TextConfig const& cfg, int pos_x, int pos_y, char const* fmt, ...)
 {
+    Font const* font = cfg.font;
+    if (font == nullptr)
+        font = p->app->font_medium();
+
     // get parameters
     va_list ap, ap2;
     va_start(ap, fmt);
@@ -144,7 +148,7 @@ void Frame::text(TextConfig const& cfg, int pos_x, int pos_y, char const* fmt, .
     va_end(ap);
 
     // calculate text position
-    int w = (int) sz * cfg.font->char_w;
+    int w = (int) sz * font->char_w;
     if (cfg.align == Align::Center)
         pos_x -= w / 2;
     else if (cfg.align == Align::Right)
@@ -153,13 +157,13 @@ void Frame::text(TextConfig const& cfg, int pos_x, int pos_y, char const* fmt, .
     // draw chars
     const char* c = buf;
     while (*c) {
-        auto cp = cfg.font->char_pos(*c);
+        auto cp = font->char_pos(*c);
 
         if (cp.null_x)
-            draw(cfg.font->image, cfg.color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
+            draw(font->image, cfg.color, pos_x, pos_y, *cp.null_x, *cp.null_y, cp.w, cp.h);
 
         if (cp.x)
-            draw(cfg.font->image, cfg.color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
+            draw(font->image, cfg.color, pos_x, pos_y, *cp.x, *cp.y, cp.w, cp.h);
 
         pos_x += (int) cp.w;
         ++c;
@@ -269,24 +273,24 @@ void Frame::graph(int x, int y, int w, int h, Direction dir, GraphFunction graph
         for (int i = 0; i < w; ++i) {
             for (GraphSegment const& gs: get_segments(i)) {
                 draw_line(gs.color, xx, y + (int) ((double) h * (1.0 - std::clamp(gs.start, 0.0, 1.0))), xx, y + (int) ((double) h * (1.0 - std::clamp(gs.end, 0.0, 1.0))));
-                ++xx;
             }
+            ++xx;
         }
     } else if (dir == Direction::HorizontalInv) {
         int xx = x + w - 1;
         for (int i = 0; i < w; ++i) {
             for (GraphSegment const& gs: get_segments(i)) {
                 draw_line(gs.color, xx, y + (int) ((double) h * (1.0 - std::clamp(gs.start, 0.0, 1.0))), xx, y + (int) ((double) h * (1.0 - std::clamp(gs.end, 0.0, 1.0))));
-                --xx;
             }
+            --xx;
         }
     } else if (dir == Direction::Vertical) {
         int yy = y;
         for (int i = 0; i < h; ++i) {
             for (GraphSegment const& gs: get_segments(i)) {
                 draw_line(gs.color, x + (int) ((double) w * (std::clamp(gs.start, 0.0, 1.0))), yy, x + (int) ((double) w * (std::clamp(gs.end, 0.0, 1.0))), yy);
-                ++yy;
             }
+            ++yy;
         }
     }
 }

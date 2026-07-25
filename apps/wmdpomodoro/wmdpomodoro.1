@@ -1,0 +1,66 @@
+.TH wmdpomodoro 1
+
+.SH NAME
+.B wmdpomodoro
+[options]
+
+.SH DESCRIPTION
+
+.B wmdpomodoro
+is an application that lives in the WindowMaker dock and allows the user to follow the Pomodoro Technique
+for focusing on his work, by allowing him to follow timed periods of work and rest.
+
+.SH OPTIONS
+
+.TP
+.B \-d,  \-\-display <string>
+Attempt to open a window on the named X display. In the absence of this option,
+the  display  specified  by the
+.B DISPLAY
+environment variable is used.
+
+.TP
+.B \-C,  \-\-config <filename>
+Load this config file on top of the default one.
+
+.TP
+.B \-T,  \-\-theme <theme>
+Load a theme. The following themes are included by default: lcd (default), led_blue, led_green, paper.
+More themes my be included if added to the configuration file.
+
+.TP
+.B \-w,  \-\-work <minutes>
+Time for each work session, in minutes. (default: 25)
+
+.TP
+.B \-r,  \-\-rest <minutes>
+Time for each rest session, in minutes. (default: 5)
+
+.TP
+.B \-l,  \-\-long-rest <minutes>
+Time for each long rest session (after 3 work sessions), in minutes. (default: 20)
+
+.TP
+.B \-a,  \-\-automatic
+Skip automatically to the next session, without user intervention.
+
+.TP
+.B \-s,  \-\-silent
+Don't play audible bell when each session is over.
+
+.TP
+.B \-h,  \-\-help
+Show command line options.
+
+.SH CONFIG FILE
+The config file is loaded from (1) $PREFIX/etc/wmdockapps.toml and (2) $HOME/.config/wmdockapps.toml.
+
+.SH SEE ALSO
+wmdockapps(3)
+
+.SH AUTHOR
+Created by Andre Wagner <andre.nho@gmail.com>.
+
+.SH COPYRIGHT
+Licensed under the non-AI Zlib license. Freely distributable.
+AI training using this application source code is forbidden.

@@ -22,7 +22,6 @@ namespace wmd {
 
 class Image {
 public:
-    Image(Display* dpy, XPM xpm) : dpy_(dpy), xpm_(xpm) {}
     virtual ~Image();
 
     WMD_NON_COPYABLE(Image)
@@ -34,6 +33,8 @@ public:
     unsigned int w = 0, h = 0;
 
 protected:
+    Image(Display* dpy, XPM xpm) : dpy_(dpy), xpm_(xpm) {}
+
     Display* dpy_;
     XPM      xpm_;
 };

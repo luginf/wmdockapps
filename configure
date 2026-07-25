@@ -1,13 +1,37 @@
-#!/bin/sh
+#!/bin/bash
 
 die() {
   echo "ERROR: $*" >&2
   exit 1
 }
 
-echo "Checking for installed libraries using pkg-config..."
+echo "Using pkg-config to check for libraries."
 
-pkg-config x11 xext xpm || die "X11 libraries are missing. Cannot continue"
+APPS="wmdclock wmdpomodoro wmdvolume "
+NO_APPS=""
 
-cp Makefile.in Makefile
+echo -n "Checking for X11 libraries... "
+if pkg-config x11 xext xpm; then
+    echo "ok"
+else
+    echo "X11 libraries are missing. Cannot continue."
+    exit 1
+fi
+
+echo -n "Checking for libstatgrab... "
+if pkg-config libstatgrab; then
+    APPS+="wmdcpumem "
+    echo "ok"
+else
+    NO_APPS+="wmdcpumem "
+    echo "missing"
+fi
+
+echo "---------------------"
+echo "The following apps will be built: libwmdockapps $APPS"
+if [ -n "$NO_APPS" ]; then
+    echo "The following apps will NOT be built due to missing dependencies: $NO_APPS"
+fi
+
+sed -e "s/@APPS@/$APPS/g" Makefile.in > Makefile
 echo "Done. Run 'make' to compile."

@@ -28,11 +28,24 @@ panel.error.lcd_on     = "#f0a2ae"
 panel.error.bg         = "#783838"
 
 [theme.led_green]
-panel.normal.lcd_on    = "#20d250"
+panel.normal.lcd_on    = "#20c850"
 panel.normal.bg        = "#282828"
 
 panel.backlight.lcd_on = "#282828"
 panel.backlight.bg     = "#40a240"
+
+panel.warning.lcd_on   = "#f0f25e"
+panel.warning.bg       = "#787828"
+
+panel.error.lcd_on     = "#f0a2ae"
+panel.error.bg         = "#783838"
+
+[theme.led_orange]
+panel.normal.lcd_on    = "#e2a020"
+panel.normal.bg        = "#282828"
+
+panel.backlight.lcd_on = "#282828"
+panel.backlight.bg     = "#e2a020"
 
 panel.warning.lcd_on   = "#f0f25e"
 panel.warning.bg       = "#787828"

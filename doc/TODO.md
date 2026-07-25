@@ -69,17 +69,24 @@
   - [x] Details on how to build images
   - [x] Install man page
   - [x] Release
+- [ ] Library bugs
+  - [x] Color calculation not working for panels other than Normal (it's taking colors from the XPM)
+  - [ ] Implement generic msgbox
 - [ ] Applications
   - [ ] Essential
-    - [ ] Clock
+    - [x] Clock
+    - [x] Pomodoro
+      - [x] Reset (needs message box)
+      - [x] Automatic option
+      - [x] Sound when complete
+      - [x] Man page
+    - [x] Mounts and disk space
+    - [x] CPU/memory usage
     - [ ] Battery
     - [ ] Network usage
     - [ ] Wifi
     - [ ] Bluetooth
-    - [ ] Pomodoro
-    - [ ] Mounts and disk space
     - [ ] Weather
-    - [ ] CPU/memory usage
     - [ ] Volume
   - [ ] Interfaces
     - [ ] Youtube music

@@ -33,12 +33,14 @@ endif
 # rules
 #
 
-# library
+#
+# build library
+#
 
 LIB = lib/wmdockapp.o lib/frame.o lib/image.o lib/config.o lib/theme.o lib/font.o lib/contrib/tomlc17.o
 DEPS := $(LIB:.o=.d)
 
-all: libwmdockapps.a libwmdockapps.so.${VERSION} wmdclock
+all: libwmdockapps.a libwmdockapps.so.${VERSION} @APPS@
 
 libwmdockapps.a: ${LIB}
 	ar rcs $@ $^
@@ -48,29 +50,7 @@ libwmdockapps.so.${VERSION}: ${LIB}
 
 -include $(DEPS)
 
-# wmdsample (just for testing)
-
-wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
-	$(CXX) -o $@ $^ ${LDFLAGS}
-
--include apps/wmdsample/wmdsample.d
-
-# wmdclock
-
-wmdclock: apps/wmdclock/wmdclock.o libwmdockapps.a
-	$(CXX) -o $@ $^ ${LDFLAGS}
-
-wmdclock-install: wmdclock
-	install $^ ${DESTDIR}${BINDIR}/
-	install -Dm644 apps/wmdclock/wmdclock.1 ${DESTDIR}${MANDIR}/man1
-
-wmdclock-uninstall:
-	rm -f ${DESTDIR}${BINDIR}/wmdclock
-	rm -f ${DESTDIR}${MANDIR}/man1/wmdclock.1
-
--include apps/wmdclock/wmdclock.d
-
-# install/uninstall
+# library installation
 
 mk/wmdockapps.pc: mk/wmdockapps.pc.in
 	echo "prefix=${PREFIX}" > mk/wmdockapps.pc
@@ -96,18 +76,75 @@ lib-uninstall:
 	rm -f ${DESTDIR}${PKGCONFDIR}/wmdockapps.pc
 	rm -f ${DESTDIR}${MANDIR}/man3/wmddockapps.3
 
-install: lib-install wmdclock-install
 
-uninstall: lib-uninstall wmdclock-uninstall
+#
+# build applications
+#
 
+INSTALL_TARGETS=
+UNINSTALL_TARGETS=
+
+define app
+apps/$(1)/$(1).o: CPPFLAGS += $$($(1)_CPPFLAGS)
+
+$(1): apps/$(1)/$(1).o libwmdockapps.a
+	$$(CXX) -o $$@ $$^ $${LDFLAGS} $$($(1)_LDFLAGS)
+
+$(1)-install: $(1)
+	install $$^ $${DESTDIR}$${BINDIR}/
+	install -Dm644 apps/$(1)/$(1).1 $${DESTDIR}$${MANDIR}/man1
+
+$(1)-uninstall:
+	rm -f $${DESTDIR}$${BINDIR}/$(1)
+	rm -f $${DESTDIR}$${MANDIR}/man1/$(1).1
+
+.PHONY: $(1)-install $(1)-uninstall
+
+-include apps/$(1)/$(1).d
+
+INSTALL_TARGETS += $(1)-install
+UNINSTALL_TARGETS += $(1)-uninstall
+
+endef
+
+wmdpomodoro_CPPFLAGS += -isystem apps/wmdpomodoro/contrib
+
+wmdcpumem_CPPFLAGS += $(shell pkg-config --cflags libstatgrab)
+wmdcpumem_LDFLAGS += $(shell pkg-config --libs libstatgrab)
+
+$(eval $(call app,wmdclock))
+$(eval $(call app,wmdpomodoro))
+$(eval $(call app,wmdcpumem))
+$(eval $(call app,wmdvolume))
+
+# wmdsample (just for testing)
+
+wmdsample: apps/wmdsample/wmdsample.o libwmdockapps.a
+	$(CXX) -o $@ $^ ${LDFLAGS}
+
+-include apps/wmdsample/wmdsample.d
+
+
+#
+# install/uninstall
+#
+
+install: lib-install ${INSTALL_TARGETS}
+
+uninstall: lib-uninstall ${UNINSTALL_TARGETS}
+
+#
 # dist
+#
 
 dist: clean
 	mkdir wmdockapps-${VERSION}
 	cp -r apps doc include lib mk configure LICENSE Makefile.in README.md wmdockapps-${VERSION}/
 	tar -jcvf wmdockapps-${VERSION}.tar.bz2 --exclude='apps/wmdsample' --exclude='.gitignore' wmdockapps-${VERSION}
 
+#
 # clean
+#
 
 clean:
-	rm -f libwmdockapps.a wmdsample ${LIB} ${DEPS} apps/**/*.o mk/wmdockapps.pc
+	rm -f libwmdockapps.a wmdsample ${LIB} ${DEPS} apps/**/*.o mk/wmdockapps.pc **/*.d

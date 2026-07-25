@@ -1,0 +1,5 @@
+- [ ] Connect to NOAA
+- [ ] Temperature now / C or F
+- [ ] Weather icon (sunny, windy, cloudy, rainy, snowy)
+- [ ] Weather later - (MUCH) COLDER/HOTTER, RAIN, SNOW, BLIZZARD
+- [ ] Warnings

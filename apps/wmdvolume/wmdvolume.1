@@ -1,0 +1,55 @@
+.TH wmdcpumem 1
+
+.SH NAME
+.B wmdvolume
+[options]
+
+.SH DESCRIPTION
+
+.B wmdvolume
+shows a graph with disk usage of up to 3 volumes.
+
+.SH OPTIONS
+
+.TP
+.B \-d,  \-\-display <string>
+Attempt to open a window on the named X display. In the absence of this option,
+the  display  specified  by the
+.B DISPLAY
+environment variable is used.
+
+.TP
+.B \-C,  \-\-config <filename>
+Load this config file on top of the default one.
+
+.TP
+.B \-T,  \-\-theme <theme>
+Load a theme. The following themes are included by default: lcd (default), led_blue, led_green, paper.
+More themes my be included if added to the configuration file.
+
+.TP
+.B \-V,  \-\-volumes <number>
+Comma separated list of volumes (ex.:
+.B /,/home,/usr/local
+)
+
+.TP
+.B \-w,  \-\-wait <number>
+Wait time between frames, in milliseconds. Default: 800 ms.
+
+.TP
+.B \-h,  \-\-help
+Show command line options.
+
+.SH CONFIG FILE
+The config file is loaded from (1) $PREFIX/etc/wmdockapps.toml and (2) $HOME/.config/wmdockapps.toml.
+
+.SH SEE ALSO
+df(1)
+
+.SH AUTHOR
+Created by Andre Wagner <andre.nho@gmail.com>.
+
+.SH COPYRIGHT
+Licensed under the non-AI Zlib license. Freely distributable.
+AI training using this application source code is forbidden.

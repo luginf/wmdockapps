@@ -68,7 +68,7 @@ void Theme::calculate_missing_colors()
         if (is_color_missing(panel.lcd_off))
             panel.lcd_off = calculate_color(panel.bg, panel.lcd_on, .15);
         if (is_color_missing(panel.lcd_dim))
-            panel.lcd_dim = calculate_color(panel.bg, panel.lcd_on, .5);
+            panel.lcd_dim = calculate_color(panel.bg, panel.lcd_on, .4);
         if (is_color_missing(panel.lcd_bright))
             panel.lcd_bright = calculate_color(panel.bg, panel.lcd_on, 1.2);
         if (is_color_missing(panel.bevel_dark_2))
@@ -85,12 +85,13 @@ void Theme::calculate_missing_colors()
     calculate(panel_error);
 
     /*
-    RGBColor c = panel_normal.bg; printf("bg      = #%02X %02X %02X *\n", c.r, c.g, c.b);
-    c = panel_normal.lcd_off; printf("lcd_off = #%02X %02X %02X\n", c.r, c.g, c.b);
-    c = panel_normal.lcd_dim; printf("lcd_dim = #%02X %02X %02X\n", c.r, c.g, c.b);
-    c = panel_normal.lcd_on; printf("lcd_on  = #%02X %02X %02X *\n", c.r, c.g, c.b);
-    c = panel_normal.lcd_bright; printf("lcd_bri = #%02X %02X %02X\n", c.r, c.g, c.b);
-    */
+    PanelColors const& p = panel_warning;
+    RGBColor c = p.bg; printf("bg      = #%02X %02X %02X *\n", c.r, c.g, c.b);
+    c = p.lcd_off; printf("lcd_off = #%02X %02X %02X\n", c.r, c.g, c.b);
+    c = p.lcd_dim; printf("lcd_dim = #%02X %02X %02X\n", c.r, c.g, c.b);
+    c = p.lcd_on; printf("lcd_on  = #%02X %02X %02X *\n", c.r, c.g, c.b);
+    c = p.lcd_bright; printf("lcd_bri = #%02X %02X %02X\n", c.r, c.g, c.b);
+     */
 }
 
 void Theme::load_themes_from_toml(toml_datum_t ts, std::string const& path, std::unordered_map<std::string, Theme>& themes)
@@ -144,7 +145,7 @@ void Theme::load_themes_from_toml(toml_datum_t ts, std::string const& path, std:
             }
         }
 
-        themes.emplace(theme_name, std::move(theme));
+        themes[theme_name] = std::move(theme);
     }
 }
 

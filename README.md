@@ -3,15 +3,21 @@
 `wmdockapps` is a C++ library for building [WindowMaker](https://www.windowmaker.org/) dock apps. The distribution also
 includes a set of apps created with this library.
 
+![Apps](doc/apps.webp)
+
 Any application built with `wmdockapps` library gets theme support out of the box.
 
-![Apps](doc/apps.webp)
+![Themes](doc/themes.webp)
 
 ## Applications included
 
-|                                | Application  | Description               |
-|--------------------------------|--------------|---------------------------|
-| ![wmdclock](doc/wmdclock.webp) | **wmdclock** | A simple 12/24 hour clock |
+|                                      | Application     | Description                                                          | Requirements |
+|--------------------------------------|-----------------|----------------------------------------------------------------------|--------------|
+| ![wmdclock](doc/wmdclock.webp)       | **wmdclock**    | A simple 12/24 hour clock                                            |              |
+| ![wmdpomodoro](doc/wmdpomodoro.webp) | **wmdpomodoro** | A [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer |              |
+| ![wmdcpumem](doc/wmdcpumem.webp)     | **wmdcpumem**   | Shows a graph with CPU and RAM utilization in real time              | [libstatgrab](https://libstatgrab.org/) |
+| ![wmdvolume](doc/wmdvolume.webp)     | **wmdvolume**   | Shows the utilization of up to 3 volumes                             |              |
+
 
 ## Installing
 
