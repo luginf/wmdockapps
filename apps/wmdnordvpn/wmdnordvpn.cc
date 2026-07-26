@@ -12,6 +12,7 @@ public:
     [[nodiscard]] State state() const { return State::Connected; }
     [[nodiscard]] std::string connected_to() const { return "BRAZIL"; }
 
+    void update() {}
     void connect_to(std::string const& location) {}
     void disconnect() {}
 };
@@ -49,12 +50,13 @@ int main(int argc, char* argv[])
     NordVPN nordvpn;
 
     // set the transparent area
-    // (without setting a transparency, the whole dock background is black)
     app.draw_panel_to_mask(3, 3, 58, 42);
     app.draw_image_to_mask(leds, 27, 50, 0, 0, 35, 11);
 
     // main loop
     while (auto frame = app.next_frame(std::chrono::milliseconds {100})) {
+
+        nordvpn.update();
 
         if (select_vpn) {
             frame.panel(3, 3, 58, 42, wmd::Panel::Warning);
