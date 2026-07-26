@@ -74,7 +74,7 @@ struct Color {
 enum class Align { Left, Center, Right };
 
 struct TextConfig {
-    TextConfig(Font const* font_, Color const& color_={}, Align align_=Align::Left) :font(font_), color(color_), align(align_) {}
+    TextConfig(Font const* font_=nullptr, Color const& color_={}, Align align_=Align::Left) :font(font_), color(color_), align(align_) {}
     TextConfig(Font const* font_, Align align_, Color const& color_={}) :font(font_), color(color_), align(align_) {}
     TextConfig(Color const& color_, Align align_=Align::Left) :font(nullptr), color(color_), align(align_) {}
     TextConfig(Align align_, Color const& color_={}) : font(nullptr), color(color_), align(align_) {}

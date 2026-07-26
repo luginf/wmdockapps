@@ -158,6 +158,7 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
         { .first_ch = 0, .last_ch = 0, .x = 0, .y = 0 },
         { .first_ch = '0', .last_ch = '9', .x = 6, .y = 0 },
         { .first_ch = 'A', .last_ch = 'Z', .x = 66, .y = 0 },
+        { .first_ch = '.', .last_ch = '.', .x = 222, .y = 0 },
     }, FontImageType::LCD);
     p->font_small = create_font(xpm_font_small, 5, {
         { .first_ch = '0', .last_ch = '9', .x = 0, .y = 0 },
