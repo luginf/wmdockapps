@@ -147,6 +147,9 @@ dist: clean
 # clean
 #
 
+.PHONY: clean
 clean:
-	rm -f libwmdockapps.a wmdsample wmdclock wmdcpumem wmdnoaa wmdpomodoro wmdvolume \
+	rm -f libwmdockapps.a wmdsample wmdclock wmdcpumem wmdnoaa wmdpomodoro wmdvolume wmdnordvpn \
 		${LIB} ${DEPS} mk/wmdockapps.pc $(wildcard **/*.d) $(wildcard **/*.o)
+	find . -type f -name '*.o' -delete
+	find . -type f -name '*.d' -delete
