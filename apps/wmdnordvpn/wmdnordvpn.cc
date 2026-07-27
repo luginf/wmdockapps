@@ -153,7 +153,7 @@ int main(int argc, char* argv[])
                 confirm_disconnect = true;
 
             frame.text({ panel, wmd::Align::Center }, 33, 9, "NORDVPN");
-            frame.text({ panel, wmd::Align::Center }, 33, 32, nordvpn.connected_to());
+            frame.text({ panel, wmd::Align::Center }, 33, 32, nordvpn.connected_to().substr(0, 8));
             frame.draw(leds, 27, 50, 0, 0, 0, 11);
 
         } else if (nordvpn.state() == State::Error) {
