@@ -11,12 +11,13 @@ Any application built with `wmdockapps` library gets theme support out of the bo
 
 ## Applications included
 
-|                                      | Application     | Description                                                          | Requirements |
-|--------------------------------------|-----------------|----------------------------------------------------------------------|--------------|
-| ![wmdclock](doc/wmdclock.webp)       | **wmdclock**    | A simple 12/24 hour clock                                            |              |
-| ![wmdpomodoro](doc/wmdpomodoro.webp) | **wmdpomodoro** | A [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer |              |
-| ![wmdcpumem](doc/wmdcpumem.webp)     | **wmdcpumem**   | Shows a graph with CPU and RAM utilization in real time              | [libstatgrab](https://libstatgrab.org/) |
-| ![wmdvolume](doc/wmdvolume.webp)     | **wmdvolume**   | Shows the utilization of up to 3 volumes                             |              |
+|                                      | Application     | Description                                                          | Requirements                                   |
+|--------------------------------------|-----------------|----------------------------------------------------------------------|------------------------------------------------|
+| ![wmdclock](doc/wmdclock.webp)       | **wmdclock**    | A simple 12/24 hour clock                                            |                                                |
+| ![wmdpomodoro](doc/wmdpomodoro.webp) | **wmdpomodoro** | A [Pomodoro](https://en.wikipedia.org/wiki/Pomodoro_Technique) timer |                                                |
+| ![wmdcpumem](doc/wmdcpumem.webp)     | **wmdcpumem**   | Shows a graph with CPU and RAM utilization in real time              | [libstatgrab](https://libstatgrab.org/)        |
+| ![wmdvolume](doc/wmdvolume.webp)     | **wmdvolume**   | Shows the utilization of up to 3 volumes                             |                                                |
+| ![wmdnordvpn](doc/wmdnordvpn.webp)   | **wmdnordvpn**  | Manage NordVPN connection                                            | [nordvpn](https://nordvpn.com/download/linux/) |
 
 
 ## Installing

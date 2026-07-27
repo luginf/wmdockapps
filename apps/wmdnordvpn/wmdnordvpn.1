@@ -1,0 +1,51 @@
+.TH wmdnordvpn 1
+
+.SH NAME
+.B wmdnordvpn
+[options]
+
+.SH DESCRIPTION
+
+.B wmdnordvpn
+is an application that lives in the WindowMaker dock and allows the user to follow the manage their
+NordVPN connection. It requires the 'nordvpn' command-line application to be installed, configured and
+logged in.
+
+.SH OPTIONS
+
+.TP
+.B \-d,  \-\-display <string>
+Attempt to open a window on the named X display. In the absence of this option,
+the  display  specified  by the
+.B DISPLAY
+environment variable is used.
+
+.TP
+.B \-C,  \-\-config <filename>
+Load this config file on top of the default one.
+
+.TP
+.B \-T,  \-\-theme <theme>
+Load a theme. The following themes are included by default: lcd (default), led_blue, led_green, paper.
+More themes my be included if added to the configuration file.
+
+.TP
+.B \-l,  \-\-locations <list>
+A list of comma-separated locations NordVPN can connect to - up to 3 locations. Ex.: -l United_States,Brazil,Mexico
+
+.TP
+.B \-b,  \-\-backlight
+Turn on the dock backlight if connected.
+
+.SH CONFIG FILE
+The config file is loaded from (1) $PREFIX/etc/wmdockapps.toml and (2) $HOME/.config/wmdockapps.toml.
+
+.SH SEE ALSO
+nordvpn(1)
+
+.SH AUTHOR
+Created by Andre Wagner <andre.nho@gmail.com>.
+
+.SH COPYRIGHT
+Licensed under the non-AI Zlib license. Freely distributable.
+AI training using this application source code is forbidden.
