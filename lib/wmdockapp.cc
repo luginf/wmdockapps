@@ -88,6 +88,11 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     XSetWMProtocols(p->dpy, p->app_win, &p->delete_window, 1);
     XSetWMProtocols(p->dpy, p->icon_win, &p->delete_window, 1);
 
+    // clipboard atoms
+    p->clipboard_atom = XInternAtom(p->dpy, "CLIPBOARD", False);
+    p->utf8_string_atom = XInternAtom(p->dpy, "UTF8_STRING", False);
+    p->targets_atom = XInternAtom(p->dpy, "TARGETS", False);
+
     // Set windowname
     XStoreName(p->dpy, p->app_win, p->instance_name);
     XSetIconName(p->dpy, p->app_win, p->class_name);
@@ -112,14 +117,18 @@ WMDockApp::WMDockApp(int argc, char** argv, std::vector<CustomArg> const& args, 
     wm_hints.icon_x = 0;
     wm_hints.icon_y = 0;
     wm_hints.window_group = p->app_win;
-    wm_hints.flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint;
+    wm_hints.input = True; // ask the window manager to give this dock app keyboard focus on click
+    wm_hints.flags = StateHint | IconWindowHint | IconPositionHint | WindowGroupHint | InputHint;
     XSetWMHints(p->dpy, p->app_win, &wm_hints);
 
     // Set command
     XSetCommand(p->dpy, p->app_win, argv, argc);
 
-    // capture events
-    XSelectInput(p->dpy, p->icon_win, ButtonPressMask | ExposureMask);
+    // capture events (KeyPress is also selected on app_win since focus lands there;
+    // Frame's event loop explicitly re-focuses app_win on every click as a fallback
+    // for window managers that don't grant click-to-focus to dock apps)
+    XSelectInput(p->dpy, p->icon_win, ButtonPressMask | ExposureMask | KeyPressMask);
+    XSelectInput(p->dpy, p->app_win, KeyPressMask);
 
     // map windows
     XMapWindow(p->dpy, p->icon_win);
@@ -225,6 +234,12 @@ void WMDockApp::draw_rectangle_to_mask(int x, int y, int w, int h)
     XSetForeground(p->dpy, p->gc_mask, 1);
     XFillRectangle(p->dpy, p->clip_mask, p->gc_mask, x, y, (unsigned) w, (unsigned) h);
     XShapeCombineMask(p->dpy, p->icon_win, ShapeBounding, 0, 0, p->clip_mask, ShapeSet);
+}
+
+void WMDockApp::set_clipboard(std::string const& text)
+{
+    p->clipboard_text = text;
+    XSetSelectionOwner(p->dpy, p->clipboard_atom, p->app_win, CurrentTime);
 }
 
 Frame WMDockApp::next_frame(std::chrono::milliseconds max_wait)

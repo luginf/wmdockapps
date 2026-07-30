@@ -33,6 +33,11 @@ struct WMDockApp::priv
     Pixmap   clip_mask      = None;
     size_t   size           = 64;
 
+    Atom        clipboard_atom    = None;
+    Atom        utf8_string_atom  = None;
+    Atom        targets_atom      = None;
+    std::string clipboard_text;
+
     char     instance_name[256] {};
     char     class_name[256] {};
 

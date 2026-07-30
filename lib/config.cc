@@ -55,14 +55,14 @@ Config::Config(int argc, char** argv, std::vector<CustomArg> const& args, char c
 
     std::string short_opts = "d:C:T:vh";
     std::vector<option> long_options = {
-        {"display", required_argument, nullptr,  0 },
-        {"help",    no_argument,       nullptr,  0 },
-        {"config",  required_argument, nullptr,  0 },
-        {"theme",   required_argument, nullptr,  0 },
+        {"display", required_argument, nullptr, 'd' },
+        {"help",    no_argument,       nullptr, 'h' },
+        {"config",  required_argument, nullptr, 'C' },
+        {"theme",   required_argument, nullptr, 'T' },
     };
     for (auto const& arg: args) {
         short_opts += std::string(1, arg.short_opt) + (arg.arg_type != ArgType::Boolean ? ":" : "");
-        long_options.push_back({ arg.long_opt.c_str(), arg.arg_type == ArgType::Boolean ? no_argument : required_argument, nullptr, 0 });
+        long_options.push_back({ arg.long_opt.c_str(), arg.arg_type == ArgType::Boolean ? no_argument : required_argument, nullptr, arg.short_opt });
     }
     long_options.push_back({ nullptr, 0, nullptr, 0 });
 

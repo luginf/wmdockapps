@@ -20,6 +20,7 @@ struct Frame::priv {
     WMDockApp*                             app;
     bool                                   running = true;
     std::unordered_map<std::string, Event> ids_with_events;    // list of ids that had some event
+    std::vector<KeyEvent>                  key_events;         // key events received this frame
 
     void set_xcolor(Color const& color) const;
 };

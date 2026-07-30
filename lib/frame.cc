@@ -9,9 +9,14 @@
 
 #include "frame_priv.hh"
 
+#include <cctype>
 #include <cstdarg>
 
 #include <poll.h>
+
+#include <X11/keysym.h>
+#include <X11/Xatom.h>
+#include <X11/Xutil.h>
 
 #include "font.hh"
 #include "image.hh"
@@ -25,6 +30,46 @@ static unsigned long xcolor(RGBColor const& c)
     return ((uint32_t) c.r << 16) | ((uint32_t) c.g << 8) | c.b;
 }
 
+// Under a real WindowMaker Dock, app_win is typically withdrawn once the
+// window manager takes over icon_win, so focusing it can fail. Only ever
+// focus a window that is actually mapped and viewable, to avoid provoking
+// an X error (or worse) against a window the WM has taken away from us.
+static void focus_if_viewable(Display* dpy, Window win)
+{
+    XWindowAttributes attrs;
+    if (XGetWindowAttributes(dpy, win, &attrs) && attrs.map_state == IsViewable)
+        XSetInputFocus(dpy, win, RevertToParent, CurrentTime);
+}
+
+// answers a paste request against whatever set_clipboard() last stored,
+// offering it as plain text (UTF8_STRING/STRING) once this app owns CLIPBOARD
+static void answer_selection_request(Display* dpy, Atom targets_atom, Atom utf8_atom, std::string const& clipboard_text,
+                                      XSelectionRequestEvent const& req)
+{
+    XSelectionEvent notify{};
+    notify.type = SelectionNotify;
+    notify.requestor = req.requestor;
+    notify.selection = req.selection;
+    notify.target = req.target;
+    notify.time = req.time;
+    notify.property = None; // refuse by default
+
+    if (req.property != None) {
+        if (req.target == targets_atom) {
+            Atom targets[] = { targets_atom, utf8_atom, XA_STRING };
+            XChangeProperty(dpy, req.requestor, req.property, XA_ATOM, 32, PropModeReplace,
+                             (unsigned char*) targets, 3);
+            notify.property = req.property;
+        } else if (req.target == utf8_atom || req.target == XA_STRING) {
+            XChangeProperty(dpy, req.requestor, req.property, req.target, 8, PropModeReplace,
+                             (unsigned char const*) clipboard_text.data(), (int) clipboard_text.size());
+            notify.property = req.property;
+        }
+    }
+
+    XSendEvent(dpy, req.requestor, False, NoEventMask, (XEvent*) &notify);
+}
+
 Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
     : p(std::make_unique<Frame::priv>(app))
 {
@@ -32,6 +77,7 @@ Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
     auto& ids = p->app->p->ids;
 
     p->ids_with_events.clear();
+    p->key_events.clear();
 
     // block for `max_wait` if there are no new events
     XEvent e;
@@ -45,6 +91,8 @@ Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
 
         switch (e.type) {
             case ButtonPress:
+                // clicking the dock app grabs keyboard focus, so key events start flowing
+                focus_if_viewable(dpy, p->app->p->icon_win);
                 for (auto w = ids.rbegin(); w != ids.rend(); ++w) {
                     if (e.xbutton.x >= w->x && e.xbutton.x < w->x + w->w && e.xbutton.y >= w->y && e.xbutton.y < w->y + w->h) {
                         p->ids_with_events.emplace(w->id, Event {
@@ -56,12 +104,41 @@ Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
                     }
                 }
                 break;
+            case KeyPress: {
+                char buf[8];
+                KeySym ks = NoSymbol;
+                int n = XLookupString(&e.xkey, buf, sizeof(buf) - 1, &ks, nullptr);
+                buf[n < 0 ? 0 : n] = '\0';
+
+                KeyEvent ke;
+                if (n == 1 && isprint((unsigned char) buf[0]))
+                    ke.ch = buf[0];
+                switch (ks) {
+                    case XK_Return:
+                    case XK_KP_Enter:   ke.special = SpecialKey::Enter; break;
+                    case XK_BackSpace:  ke.special = SpecialKey::Backspace; break;
+                    case XK_Escape:     ke.special = SpecialKey::Escape; break;
+                    case XK_Tab:        ke.special = SpecialKey::Tab; break;
+                    case XK_Delete:     ke.special = SpecialKey::Delete; break;
+                    default: break;
+                }
+                if (ke.ch || ke.special != SpecialKey::NoSpecial)
+                    p->key_events.push_back(ke);
+                break;
+            }
             case Expose:
                 render();
                 break;
             case ClientMessage:
                 if ((Atom) e.xclient.data.l[0] == p->app->p->delete_window)
                     p->running = false;
+                break;
+            case SelectionRequest:
+                answer_selection_request(dpy, p->app->p->targets_atom, p->app->p->utf8_string_atom,
+                                          p->app->p->clipboard_text, e.xselectionrequest);
+                break;
+            case SelectionClear:
+                // another app took ownership of the clipboard; nothing to do
                 break;
             default: break;
         }
@@ -71,6 +148,11 @@ Frame::Frame(class WMDockApp* app, std::chrono::milliseconds max_wait)
 }
 
 Frame::~Frame() = default;
+
+std::vector<KeyEvent> const& Frame::keys() const
+{
+    return p->key_events;
+}
 
 Frame::operator bool() const
 {

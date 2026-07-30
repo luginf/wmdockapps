@@ -1,5 +1,8 @@
 # wmdockapps
 
+fork of https://codeberg.org/andre_nho/wmdockapps.git
+
+
 `wmdockapps` is a C++ library for building [WindowMaker](https://www.windowmaker.org/) dock apps. The distribution also
 includes a set of apps created with this library.
 
@@ -91,3 +94,6 @@ This project is internally developed, and it's currently not accepting public co
 ## AI usage
 
 No lines of code in this project were AI generated. This code is forbidden to be used for AI training.
+
+This fork is using AI for code generation.
+

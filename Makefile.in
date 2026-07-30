@@ -67,7 +67,7 @@ lib-install: libwmdockapps.a libwmdockapps.so.${VERSION} mk/wmdockapps.pc
 	ln -sf ${DESTDIR}${LIBDIR}/libwmdockapps.so.${VERSION_MAJOR} ${DESTDIR}${LIBDIR}/libwmdockapps.so
 	install -d ${DESTDIR}${PKGCONFDIR}
 	install -Dm644 mk/wmdockapps.pc ${DESTDIR}${PKGCONFDIR}
-	install -Dm644 mk/wmdockapps.toml ${DESTDIR}${CONFIGDIR}
+	install -Dm644 mk/wmdockapps.toml ${DESTDIR}${CONFIGDIR}/wmdockapps.toml
 	install -Dm644 doc/wmdockapps.3 ${DESTDIR}${MANDIR}/man3
 
 lib-uninstall:

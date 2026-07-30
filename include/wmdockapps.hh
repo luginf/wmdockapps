@@ -91,6 +91,18 @@ struct Event {
     int         pos_x, pos_y;
 };
 
+// Keyboard support: the app window requests input focus (and grabs it on
+// click), so a dock app can receive key events once it has focus. Only
+// printable ASCII plus a handful of control keys are surfaced, matching the
+// kind of text entry a small dock app typically needs.
+// note: the enumerator can't be called "None" -- X11/X.h #defines that to 0L
+enum class SpecialKey { NoSpecial, Enter, Backspace, Escape, Tab, Delete };
+
+struct KeyEvent {
+    char       ch = 0;                        // printable ASCII character, or 0 if none
+    SpecialKey special = SpecialKey::NoSpecial;
+};
+
 enum class Direction { Horizontal, Vertical, HorizontalInv };
 
 struct GraphSegment {
@@ -131,6 +143,10 @@ public:
     void panel(int x, int y, int w, int h, Panel type=Panel::Normal);
 
     [[nodiscard]] std::optional<Event> event_area(std::string const& id, int x, int y, int w, int h);
+
+    // key events received since the last frame (usually 0 or 1, but a fast
+    // typist against a slow poll interval can produce more than one)
+    [[nodiscard]] std::vector<KeyEvent> const& keys() const;
 
     [[nodiscard]] std::optional<Event> button(std::string const& text, int x, int y, int w, int h, bool toggled=false, Font const* font=nullptr);
 
@@ -174,6 +190,9 @@ public:
     void draw_panel_to_mask(int x, int y, int w, int h);
     void draw_image_to_mask(Image const* image, int pos_x=0, int pos_y=0, int src_x=0, int src_y=0, int w=0, int h=0);
     void draw_rectangle_to_mask(int x, int y, int w, int h);
+
+    // claims the X CLIPBOARD selection and offers `text` to whoever pastes
+    void set_clipboard(std::string const& text);
 
     [[nodiscard]] static std::string version();
 
